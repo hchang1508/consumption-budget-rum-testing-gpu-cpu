@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From Patches to Paths</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<style>
+:root {
+  --ground: #f2f4f6;
+  --surface: #ffffff;
+  --ink: #18202b;
+  --ink-2: #384352;
+  --muted: #667284;
+  --rule: #d4dae2;
+  --rule-2: #e6eaef;
+  --code-bg: #edf0f4;
+  --b1: #2b62b3;
+  --b2: #983a8a;
+  --b3: #0e7c67;
+  --accent: #b06500;
+  --accent-soft: #fbf0df;
+  --bad: #b23f2b;
+  --bad-soft: #f8e7e3;
+  --ok: #2c7a4c;
+  --ok-soft: #e4f1e8;
+  --region: #e9edf2;
+  --sans: "IBM Plex Sans Condensed", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
+  --serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0f1318;
+    --surface: #161b22;
+    --ink: #e3e7ed;
+    --ink-2: #c3cbd6;
+    --muted: #8d98a8;
+    --rule: #2b333e;
+    --rule-2: #212832;
+    --code-bg: #1c222b;
+    --b1: #78a8f3;
+    --b2: #d888ca;
+    --b3: #47c6a7;
+    --accent: #f0ac47;
+    --accent-soft: #3a2c16;
+    --bad: #f08b73;
+    --bad-soft: #3b231e;
+    --ok: #6fc995;
+    --ok-soft: #1b3325;
+    --region: #232a34;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0f1318;
+  --surface: #161b22;
+  --ink: #e3e7ed;
+  --ink-2: #c3cbd6;
+  --muted: #8d98a8;
+  --rule: #2b333e;
+  --rule-2: #212832;
+  --code-bg: #1c222b;
+  --b1: #78a8f3;
+  --b2: #d888ca;
+  --b3: #47c6a7;
+  --accent: #f0ac47;
+  --accent-soft: #3a2c16;
+  --bad: #f08b73;
+  --bad-soft: #3b231e;
+  --ok: #6fc995;
+  --ok-soft: #1b3325;
+  --region: #232a34;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.62;
+  font-optical-sizing: auto;
+}
+.wrap { max-width: 1060px; margin: 0 auto; padding: 0 16px 96px; }
+header.top { padding: 56px 0 28px; border-bottom: 1px solid var(--rule); }
+.eyebrow {
+  font-family: var(--sans); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted); margin: 0 0 10px;
+}
+h1 {
+  font-family: var(--sans); font-weight: 700; font-size: clamp(2.1rem, 5vw, 3.1rem);
+  line-height: 1.05; letter-spacing: -0.01em; margin: 0 0 14px; text-wrap: balance;
+}
+.lede { font-size: 1.18rem; line-height: 1.5; color: var(--ink-2); max-width: 46em; margin: 0 0 14px; }
+.meta { font-family: var(--sans); font-size: 0.92rem; color: var(--muted); max-width: 60em; margin: 0; }
+nav.toc { margin: 26px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 22px; }
+nav.toc a {
+  display: block; text-decoration: none; color: var(--ink); padding: 10px 0 0; border-top: 2px solid var(--ink);
+  font-family: var(--sans); font-weight: 600; font-size: 1.02rem; line-height: 1.25;
+}
+nav.toc a span { display: block; font-family: var(--serif); font-weight: 400; font-size: 0.9rem; color: var(--muted); margin-top: 4px; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--accent); border-top-color: var(--accent); }
+section { padding-top: 46px; }
+h2 {
+  font-family: var(--sans); font-weight: 700; font-size: 1.75rem; line-height: 1.15; margin: 0 0 6px;
+  text-wrap: balance; display: flex; gap: 14px; align-items: baseline;
+}
+h2 .num { color: var(--muted); font-weight: 600; }
+h3 { font-family: var(--sans); font-weight: 600; font-size: 1.2rem; margin: 30px 0 6px; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 1.04rem; margin: 0 0 18px; max-width: 46em; }
+p, ul, ol { max-width: 44em; }
+p { margin: 0 0 14px; }
+ul, ol { padding-left: 1.3em; margin: 0 0 14px; }
+li { margin: 4px 0; }
+a { color: var(--b1); text-underline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+var { font-style: italic; font-family: var(--serif); }
+var.hat { font-family: Cambria, "Times New Roman", "STIX Two Text", serif; }
+sub, sup { font-size: 0.72em; line-height: 0; }
+.mono, code { font-family: var(--mono); font-size: 0.86em; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 3px; }
+strong { font-weight: 600; }
+.b1 { color: var(--b1); } .b2 { color: var(--b2); } .b3 { color: var(--b3); }
+.dm {
+  font-family: var(--serif); font-size: 1.06rem; margin: 10px 0 16px; padding: 10px 16px;
+  background: var(--surface); border: 1px solid var(--rule-2); border-radius: 4px; max-width: 44em;
+  overflow-x: auto; line-height: 1.7;
+}
+.dm.ip { max-width: 56em; font-size: 1rem; }
+.dm.ip div { margin: 3px 0; }
+.dm.ip .tag { display: inline-block; min-width: 5.6em; font-family: var(--sans); font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.box { margin: 18px 0 20px; padding: 14px 18px 4px; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); max-width: 46em; }
+.box .label { font-family: var(--sans); font-weight: 600; font-size: 0.76rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.box.find { border-color: var(--accent); background: var(--accent-soft); }
+.box.find .label { color: var(--accent); }
+figure { margin: 22px 0 26px; }
+.fig { background: var(--surface); border: 1px solid var(--rule-2); border-radius: 4px; padding: 14px; overflow-x: auto; }
+.fig svg { display: block; width: 100%; height: auto; min-width: 560px; }
+figcaption { font-family: var(--sans); font-size: 0.93rem; color: var(--ink-2); margin-top: 8px; max-width: 58em; line-height: 1.45; }
+figcaption b { font-weight: 600; color: var(--ink); }
+.tblwrap { overflow-x: auto; margin: 14px 0 20px; background: var(--surface); border: 1px solid var(--rule-2); border-radius: 4px; }
+table { border-collapse: collapse; font-family: var(--sans); font-size: 0.93rem; font-variant-numeric: tabular-nums; width: 100%; }
+th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--rule-2); white-space: nowrap; }
+th { font-weight: 600; color: var(--ink-2); background: var(--surface); vertical-align: bottom; }
+thead th { border-bottom: 1px solid var(--rule); }
+td.l, th.l { text-align: left; }
+td.c, th.c { text-align: center; }
+td.cw { white-space: normal; min-width: 14em; line-height: 1.5; }
+tbody tr:last-child td { border-bottom: 0; }
+td[rowspan] { vertical-align: top; border-right: 1px solid var(--rule-2); }
+.cap { font-family: var(--sans); font-size: 0.88rem; color: var(--muted); padding: 8px 10px 10px; margin: 0; max-width: none; }
+.amat td { padding: 4px 6px; text-align: center; }
+.amat td.l { text-align: left; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+.zero { color: var(--rule); }
+.yes { color: var(--ok); font-weight: 600; }
+.no { color: var(--muted); }
+.bad-t { color: var(--bad); font-weight: 600; }
+.one { font-family: var(--mono); font-weight: 600; color: var(--ink); }
+.nil { font-family: var(--mono); color: var(--muted); }
+.own { font-family: var(--mono); color: var(--muted); opacity: 0.55; }
+.bits { font-family: var(--mono); font-size: 0.86rem; white-space: pre; }
+.sm { font-size: 0.82em; color: var(--muted); font-weight: 400; }
+.via { color: var(--muted); white-space: nowrap; }
+ul.paths { list-style: none; padding-left: 0; font-family: var(--sans); max-width: 60em; }
+ul.paths li { margin: 6px 0; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+.tg { width: 100%; border-collapse: separate; border-spacing: 4px; font-size: 0.86rem; }
+.tg th { background: none; border: 0; padding: 2px 4px; text-align: center; font-weight: 600; }
+.tg td { border: 0; text-align: center; padding: 7px 2px; border-radius: 3px; line-height: 1.2; white-space: normal; }
+.tg td.ok { background: var(--ok-soft); color: var(--ok); }
+.tg td.bad { background: var(--bad-soft); color: var(--bad); }
+.tg td small { display: block; font-size: 0.74rem; color: var(--ink-2); }
+.tg caption { caption-side: top; text-align: left; font-family: var(--sans); font-weight: 600; padding-bottom: 4px; }
+.steps { counter-reset: st; list-style: none; padding-left: 0; }
+.steps > li { counter-increment: st; position: relative; padding-left: 2.1em; margin: 10px 0; }
+.steps > li::before {
+  content: counter(st); position: absolute; left: 0; top: 0.05em; width: 1.5em; height: 1.5em; border-radius: 50%;
+  border: 1.5px solid var(--ink-2); font-family: var(--sans); font-weight: 600; font-size: 0.82em; text-align: center; line-height: 1.45em;
+}
+.pipe { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; margin: 16px 0 22px; max-width: 62em; }
+.pipe > div { flex: 1 1 140px; border: 1px solid var(--rule); background: var(--surface); border-radius: 4px; padding: 8px 12px; font-family: var(--sans); font-size: 0.92rem; line-height: 1.3; }
+.pipe > div b { display: block; font-weight: 600; }
+.pipe > div span { color: var(--muted); font-size: 0.85rem; }
+.pipe > div.arr { flex: 0 0 auto; border: 0; background: none; padding: 0; align-self: center; color: var(--muted); font-size: 1.2rem; }
+@media (max-width: 600px) { .pipe > div.arr { display: none; } }
+pre { background: var(--code-bg); border-radius: 4px; padding: 12px 14px; overflow-x: auto; font-family: var(--mono); font-size: 0.82rem; line-height: 1.5; max-width: 56em; margin: 10px 0 18px; }
+pre .cm { color: var(--muted); }
+details { margin: 10px 0 18px; max-width: 60em; }
+summary { cursor: pointer; font-family: var(--sans); font-weight: 600; color: var(--ink-2); }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 820px) { .two { grid-template-columns: 1fr; } }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 0.97rem; margin: 6px 0 14px; max-width: 46em; }
+.kv dt { font-family: var(--sans); font-weight: 600; color: var(--ink-2); }
+.kv dd { margin: 0; }
+.chip { display: inline-block; font-family: var(--sans); font-size: 0.78rem; font-weight: 600; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--rule); color: var(--ink-2); vertical-align: 1px; }
+.pages { display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--sans); font-size: 0.92rem; margin: 0 0 18px; }
+.pages a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--rule); }
+.pages a:hover, .pages a:focus-visible { color: var(--accent); border-bottom-color: var(--accent); }
+.pages .here { color: var(--accent); font-weight: 600; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule); font-family: var(--sans); font-size: 0.88rem; color: var(--muted); }
+/* svg */
+svg text { font-family: var(--sans); fill: var(--ink); }
+svg .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+svg .tick { fill: var(--muted); font-size: 12px; }
+svg .lbl { font-size: 14px; }
+svg .halo { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+svg .s-b1 { stroke: var(--b1); } svg .s-b2 { stroke: var(--b2); } svg .s-b3 { stroke: var(--b3); } svg .s-acc { stroke: var(--accent); }
+svg .f-b1 { fill: var(--b1); } svg .f-b2 { fill: var(--b2); } svg .f-b3 { fill: var(--b3); } svg .f-acc { fill: var(--accent); }
+svg .budget { stroke-width: 3; fill: none; stroke-linecap: round; }
+svg .cross { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.5; }
+svg .node { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.3; }
+svg .node-t { font-size: 13.5px; font-weight: 600; }
+svg .arc { fill: none; stroke-width: 1.5; }
+svg .arc-hi { fill: none; stroke-width: 3.4; stroke: var(--accent); }
+svg .layer { fill: var(--muted); font-size: 12px; }
+svg .reg { fill: var(--region); stroke: var(--ink-2); stroke-width: 1; }
+svg .reg-hi1 { fill: var(--b1); fill-opacity: 0.28; stroke: var(--b1); stroke-width: 2; }
+svg .reg-hi2 { fill: var(--b2); fill-opacity: 0.28; stroke: var(--b2); stroke-width: 2; }
+svg .reg-hi3 { fill: var(--b3); fill-opacity: 0.28; stroke: var(--b3); stroke-width: 2; }
+svg .small { font-size: 12px; fill: var(--ink-2); }
+svg .ttl { font-size: 14px; font-weight: 600; }
+svg .mono-t { font-family: var(--mono); font-size: 12px; fill: var(--ink-2); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+@media (max-width: 600px) { body { font-size: 16px; } h2 { font-size: 1.45rem; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <p class="eyebrow">sarp-rum-solver · understanding notes · rewritten 11 November 2026</p>
+  <nav class="pages" aria-label="Pages"><span class="here">Understanding notes</span><a href="plan.html">Solver plan</a><a href="solver.html">Solvers</a><a href="speedup.html">Speed-ups</a></nav>
+  <h1>From Patches to Paths</h1>
+  <p class="lede">What is observed, what is tested, and how the test is computed. One small example is followed from survey answers to the dataset of patch frequencies, then solved by the existing methods and by the multi-arc flow graph of the Overleaf note.</p>
+  <p class="meta">Notation follows the Overleaf note <i>Random Utility Models in the Consumption-Budget Setting: Vertex and Network-Flow Characterizations</i> (Chang, Saito and Zhu; <code>combined.tex</code>). References: Kitamura and Stoye (2018, Econometrica), KS below; Smeulders, Cherchye and De Rock (2021, Econometrica), SCD below, with their code <a href="https://github.com/BSmeulders/RandomUtilitywithCG">BSmeulders/RandomUtilitywithCG</a>. Numbers marked <span class="chip">ours</span> were computed by the scripts that are in the repository at commit 5ea6c7d (<code>analysis/</code>); the rest are copied from the papers, with the table named. The solver these notes led to is version 0.1.2, documented on the <a href="solver.html">Solvers</a> page; §8–§10 say where it differs from the plan sketched here.</p>
+  <nav class="toc" aria-label="Contents">
+    <a href="#observe">1 · What we observe<span>households, budgets, the question</span></a>
+    <a href="#example">2 · The example<span>two goods, three years</span></a>
+    <a href="#bits">3 · Bundles to bits<span>in which other years was it affordable?</span></a>
+    <a href="#dataset">4 · Bits to the dataset<span>the share of households per patch</span></a>
+    <a href="#real">5 · The real data<span>the same steps on FES 1975–1981</span></a>
+    <a href="#test">6 · The test<span>rational types, the polytope, the distance</span></a>
+    <a href="#existing">7 · Existing solvers<span>KS enumeration and SCD column generation, on the example</span></a>
+    <a href="#flow">8 · The flow graph<span>construction, paths, flows, pricing, on the example</span></a>
+    <a href="#scale">9 · Real instances<span>sparsity, fast construction, GPU sweeps</span></a>
+    <a href="#plan">10 · Plan<span>what was planned, and what was built</span></a>
+  </nav>
+</header>
+
+<!-- ============================================================ 1 -->
+<section id="observe">
+<h2><span class="num">1</span>What we observe, and what we test</h2>
+<p class="sub">A statistics office surveys a fresh sample of households every year. Could one stable population of utility maximizers have produced every year's choices?</p>
+
+<p><strong>The survey.</strong> In each year <var>j</var> = 1, …, <var>J</var> a new random sample of households reports how it split its spending across <var>K</var> goods. Within a year every household faces the same prices; from year to year the prices change. KS use the UK Family Expenditure Survey: 25 years (1975–1999), 715 to 1,509 households a year, and three to five composite goods.</p>
+
+<p><strong>What is not observed.</strong> No household appears in two years: the data are a repeated cross-section. So no household's choices can be checked against each other, as classical revealed preference (Afriat, Varian) would do with a panel.</p>
+
+<p><strong>The hypothesis.</strong> The population is a fixed mix of consumers. Each has fixed tastes and buys the best bundle it can afford in whatever year it is surveyed. Only the prices change from year to year, not the mix of tastes. This is the random utility model (McFadden and Richter 1990; KS). The test asks whether one such mix reproduces all <var>J</var> yearly distributions of choices at once.</p>
+
+<div class="tblwrap">
+<table>
+<thead><tr><th class="l"></th><th class="l">discrete choice (d-rum)</th><th class="l">consumer budgets (SARP-RUM)</th></tr></thead>
+<tbody>
+<tr><td class="l">one choice situation</td><td class="l">a menu of alternatives</td><td class="l">a year: the bundles affordable at that year's prices</td></tr>
+<tr><td class="l">what is chosen</td><td class="l">one alternative</td><td class="l">one bundle out of infinitely many, reduced to its patch (§3)</td></tr>
+<tr><td class="l">the data</td><td class="l">choice frequencies per menu, <var class="hat">p̂</var></td><td class="l">the share of households per patch, per year, <var class="hat">π̂</var> (§4)</td></tr>
+<tr><td class="l">one deterministic consumer</td><td class="l">a preference ranking</td><td class="l">a rational type: the patch it would choose in every year (§6)</td></tr>
+<tr><td class="l">how situations are linked</td><td class="l">the same alternative appears in several menus</td><td class="l">years share no bundles; they are linked by what was affordable when</td></tr>
+<tr><td class="l">the test</td><td class="l">distance from <var class="hat">p̂</var> to the RUM polytope</td><td class="l">distance from <var class="hat">π̂</var> to the KS polytope (§6)</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<!-- ============================================================ 2 -->
+<section id="example">
+<h2><span class="num">2</span>The example: two goods, three years</h2>
+<p class="sub">The instance of the Overleaf note's §4.1.1. Every section below uses it.</p>
+
+<p>The goods are food (<var>y</var><sub>1</sub>) and everything else (<var>y</var><sub>2</sub>). A <strong>bundle</strong> <var>y</var> = (<var>y</var><sub>1</sub>, <var>y</var><sub>2</sub>) is one shopping cart: how many units of each good a household buys. In the plane it is a single point. For now, every household in a year spends the same amount; §5 shows how the real data handle different amounts.</p>
+
+<div class="tblwrap">
+<table>
+<thead><tr><th class="l">year</th><th>food price</th><th>other price</th><th>spending</th><th class="l">budget line ℬ<sub><var>j</var></sub></th><th class="l">normalized prices <var>p</var><sub><var>j</var></sub> = prices / spending</th></tr></thead>
+<tbody>
+<tr><td class="l"><span class="b1">1</span></td><td>2</td><td>1</td><td>9</td><td class="l"><span class="b1">2<var>y</var><sub>1</sub> + <var>y</var><sub>2</sub> = 9</span></td><td class="l">(2/9, 1/9)</td></tr>
+<tr><td class="l"><span class="b2">2</span></td><td>3</td><td>4</td><td>24</td><td class="l"><span class="b2">3<var>y</var><sub>1</sub> + 4<var>y</var><sub>2</sub> = 24</span></td><td class="l">(1/8, 1/6)</td></tr>
+<tr><td class="l"><span class="b3">3</span></td><td>1</td><td>4</td><td>12</td><td class="l"><span class="b3"><var>y</var><sub>1</sub> + 4<var>y</var><sub>2</sub> = 12</span></td><td class="l">(1/12, 1/3)</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>In year 1 the carts (0, 9), (1, 7), (2, 5), (3, 3), (4, 1) and (4.5, 0) all cost exactly 9, and so does every cart between them. Together they form a straight line, the year's <strong>budget line</strong> ℬ<sub>1</sub>. A household spends its budget, so the bundle it buys is one point on its year's line. Different tastes put different households at different points.</p>
+<p>Dividing the prices by the spending writes every line as <var>p</var><sub><var>j</var></sub><sup>⊤</sup><var>y</var> = 1, the form used in the note and in the KS and SCD data files. A bundle <var>y</var> was <strong>affordable in year ℓ</strong> when <var>p</var><sub>ℓ</sub><sup>⊤</sup><var>y</var> ≤ 1, that is, when it lies on or below line ℬ<sub>ℓ</sub>.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 720 430" role="img" aria-label="Three budget lines in the plane of goods y1 and y2; each is cut into three patches where it crosses the other two.">
+<defs><marker id="ax" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="f-ax" style="fill:var(--muted)"/></marker></defs>
+<line class="axis" x1="60" y1="390" x2="696" y2="390" marker-end="url(#ax)"/>
+<line class="axis" x1="60" y1="390" x2="60" y2="22" marker-end="url(#ax)"/>
+<text x="704" y="395" class="small"><tspan font-style="italic">y</tspan><tspan dy="4" font-size="10">1</tspan></text>
+<text x="52" y="16" class="small"><tspan font-style="italic">y</tspan><tspan dy="4" font-size="10">2</tspan></text>
+<text x="704" y="411" class="tick" text-anchor="middle">food</text>
+<text x="70" y="20" class="tick">other goods</text>
+<line class="axis" x1="285.0" y1="390" x2="285.0" y2="396"/><text class="tick" x="285.0" y="411" text-anchor="middle">9/2</text>
+<line class="axis" x1="460.0" y1="390" x2="460.0" y2="396"/><text class="tick" x="460.0" y="411" text-anchor="middle">8</text>
+<line class="axis" x1="660.0" y1="390" x2="660.0" y2="396"/><text class="tick" x="660.0" y="411" text-anchor="middle">12</text>
+<line class="axis" x1="54" y1="276.0" x2="60" y2="276.0"/><text class="tick" x="49" y="280.0" text-anchor="end">3</text>
+<line class="axis" x1="54" y1="162.0" x2="60" y2="162.0"/><text class="tick" x="49" y="166.0" text-anchor="end">6</text>
+<line class="axis" x1="54" y1="48.0" x2="60" y2="48.0"/><text class="tick" x="49" y="52.0" text-anchor="end">9</text>
+<line class="budget s-b1" x1="60.0" y1="48.0" x2="285.0" y2="390.0"/>
+<text class="lbl halo f-b1" x="292.0" y="384" font-weight="600">ℬ<tspan dy="4" font-size="10.5">1</tspan></text>
+<line class="budget s-b2" x1="60.0" y1="162.0" x2="460.0" y2="390.0"/>
+<text class="lbl halo f-b2" x="467.0" y="384" font-weight="600">ℬ<tspan dy="4" font-size="10.5">2</tspan></text>
+<line class="budget s-b3" x1="60.0" y1="276.0" x2="660.0" y2="390.0"/>
+<text class="lbl halo f-b3" x="667.0" y="384" font-weight="600">ℬ<tspan dy="4" font-size="10.5">3</tspan></text>
+<circle class="cross" cx="180.0" cy="230.4" r="4.6"/>
+<circle class="cross" cx="231.4" cy="308.6" r="4.6"/>
+<circle class="cross" cx="360.0" cy="333.0" r="4.6"/>
+<text class="lbl halo f-b1 " x="130.0" y="124.0" text-anchor="start"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">1|1</tspan></text>
+<text class="lbl halo f-b1 " x="198.0" y="274.0" text-anchor="end"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">2|1</tspan></text>
+<text class="lbl halo f-b1 " x="252.0" y="362.0" text-anchor="end"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">3|1</tspan></text>
+<text class="lbl halo f-b2 " x="112.0" y="222.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">1|2</tspan></text>
+<text class="lbl halo f-b2 " x="282.0" y="268.0" text-anchor="start"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">2|2</tspan></text>
+<text class="lbl halo f-b3 " x="140.0" y="314.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">1|3</tspan></text>
+<text class="lbl halo f-b3 " x="306.0" y="348.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">2|3</tspan></text>
+<text class="lbl halo f-b3 " x="520.0" y="350.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">3|3</tspan></text>
+<line x1="432" y1="318" x2="414" y2="357" style="stroke:var(--b2);stroke-width:1"/>
+<text class="lbl halo f-b2 " x="432.0" y="312.0" text-anchor="start"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">3|2</tspan></text>
+<text class="lbl f-b1" x="438" y="58"><tspan font-weight="600">year 1  ℬ</tspan><tspan dy="4" font-size="10.5">1</tspan><tspan dy="-4">:  2</tspan><tspan font-style="italic">y</tspan><tspan dy="4" font-size="10.5">1</tspan><tspan dy="-4"> + </tspan><tspan font-style="italic">y</tspan><tspan dy="4" font-size="10.5">2</tspan><tspan dy="-4"> = 9</tspan></text>
+<text class="lbl f-b2" x="438" y="82"><tspan font-weight="600">year 2  ℬ</tspan><tspan dy="4" font-size="10.5">2</tspan><tspan dy="-4">:  3</tspan><tspan font-style="italic">y</tspan><tspan dy="4" font-size="10.5">1</tspan><tspan dy="-4"> + 4</tspan><tspan font-style="italic">y</tspan><tspan dy="4" font-size="10.5">2</tspan><tspan dy="-4"> = 24</tspan></text>
+<text class="lbl f-b3" x="438" y="106"><tspan font-weight="600">year 3  ℬ</tspan><tspan dy="4" font-size="10.5">3</tspan><tspan dy="-4">:  </tspan><tspan font-style="italic">y</tspan><tspan dy="4" font-size="10.5">1</tspan><tspan dy="-4"> + 4</tspan><tspan font-style="italic">y</tspan><tspan dy="4" font-size="10.5">2</tspan><tspan dy="-4"> = 12</tspan></text>
+</svg>
+</div>
+<figcaption><b>Figure 1.</b> The three budget lines. Every household of year <var>j</var> buys one point on ℬ<sub><var>j</var></sub>. The lines cross at <var>P</var><sub>12</sub> = (12/5, 21/5), <var>P</var><sub>13</sub> = (24/7, 15/7) and <var>P</var><sub>23</sub> = (6, 3/2), the hollow circles. These points cut each line into three patches, labelled as in the note (§3).</figcaption>
+</figure>
+</section>
+
+<!-- ============================================================ 3 -->
+<section id="bits">
+<h2><span class="num">3</span>From bundles to bits</h2>
+<p class="sub">For revealed preference, the only thing that matters about a bundle is the set of other years in which it was affordable.</p>
+
+<div class="pipe" role="list" aria-label="From a survey row to the dataset">
+  <div role="listitem"><b>survey row</b><span>a household's spending on each good</span></div><div class="arr" aria-hidden="true">→</div>
+  <div role="listitem"><b>bundle</b><span>a point on its year's budget line (§2)</span></div><div class="arr" aria-hidden="true">→</div>
+  <div role="listitem"><b>bits</b><span>affordable in each other year? (§3)</span></div><div class="arr" aria-hidden="true">→</div>
+  <div role="listitem"><b>patch</b><span>the stretch of the line with those bits (§3)</span></div><div class="arr" aria-hidden="true">→</div>
+  <div role="listitem"><b>dataset</b><span>the share of households per patch (§4)</span></div>
+</div>
+
+<p>Revealed preference in one sentence: buying bundle <var>a</var> when bundle <var>b</var> was affordable shows that the consumer likes <var>a</var> more than <var>b</var>. So for a bundle bought in year 1, all a test can use is two answers: was it affordable in year 2, and was it affordable in year 3? Each answer is one <strong>bit</strong>. Here are some bundles on year 1's line, priced in the other two years:</p>
+
+<div class="tblwrap">
+<table><thead><tr><th class="l">bundle on ℬ<sub>1</sub><br>(food, other)</th><th>cost at<br>year-2 prices</th><th class="c">affordable in year 2?<br><span class="sm">its budget is 24</span></th><th>cost at<br>year-3 prices</th><th class="c">affordable in year 3?<br><span class="sm">its budget is 12</span></th><th class="c">bits<br><span class="sm">years 1 2 3</span></th><th class="l">patch</th></tr></thead><tbody><tr><td class="l">(0, 9)</td><td>36</td><td class='c'><span class="no">no</span></td><td>36</td><td class='c'><span class="no">no</span></td><td class="c bits">– 0 0</td><td class="l"><span class="b1"><var>x</var><sub>1|1</sub></span></td></tr><tr><td class="l">(1, 7)</td><td>31</td><td class='c'><span class="no">no</span></td><td>29</td><td class='c'><span class="no">no</span></td><td class="c bits">– 0 0</td><td class="l"><span class="b1"><var>x</var><sub>1|1</sub></span></td></tr><tr><td class="l">(2, 5)</td><td>26</td><td class='c'><span class="no">no</span></td><td>22</td><td class='c'><span class="no">no</span></td><td class="c bits">– 0 0</td><td class="l"><span class="b1"><var>x</var><sub>1|1</sub></span></td></tr><tr><td class="l">(2.5, 4)</td><td>23.5</td><td class='c'><span class="yes">yes</span></td><td>18.5</td><td class='c'><span class="no">no</span></td><td class="c bits">– 1 0</td><td class="l"><span class="b1"><var>x</var><sub>2|1</sub></span></td></tr><tr><td class="l">(3, 3)</td><td>21</td><td class='c'><span class="yes">yes</span></td><td>15</td><td class='c'><span class="no">no</span></td><td class="c bits">– 1 0</td><td class="l"><span class="b1"><var>x</var><sub>2|1</sub></span></td></tr><tr><td class="l">(4, 1)</td><td>16</td><td class='c'><span class="yes">yes</span></td><td>8</td><td class='c'><span class="yes">yes</span></td><td class="c bits">– 1 1</td><td class="l"><span class="b1"><var>x</var><sub>3|1</sub></span></td></tr><tr><td class="l">(4.5, 0)</td><td>13.5</td><td class='c'><span class="yes">yes</span></td><td>4.5</td><td class='c'><span class="yes">yes</span></td><td class="c bits">– 1 1</td><td class="l"><span class="b1"><var>x</var><sub>3|1</sub></span></td></tr></tbody></table><p class="cap">Every bundle here costs exactly 9 at year-1 prices. A bit is 1 when the bundle was affordable in that year; "–" marks its own year.</p>
+</div>
+
+<p>The answers change at only two places. At 12/5 = 2.4 units of food, where line ℬ<sub>2</sub> crosses, the year-2 answer turns to yes. At 24/7 ≈ 3.43, where ℬ<sub>3</sub> crosses, the year-3 answer turns to yes. A <strong>patch</strong> is a stretch of a budget line on which every bundle gives the same answers. Year 1's line has three patches, numbered by increasing <var>y</var><sub>1</sub> as in the note: <var>x</var><sub>1|1</sub>, <var>x</var><sub>2|1</sub> and <var>x</var><sub>3|1</sub>. The other two lines are cut the same way, at the points where the other lines cross them.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 760 270" role="img" aria-label="The three budget lines drawn as rulers of food, each cut into three patches, with the affordability bits of each patch.">
+<text class="small" x="150" y="22">bits = affordable in year 1, 2, 3 (– = its own year)</text>
+<text class="ttl f-b1" x="16" y="49">Year 1</text>
+<text class="small" x="16" y="67">2<tspan font-style="italic">y</tspan><tspan dy="3" font-size="9">1</tspan><tspan dy="-3"> + </tspan><tspan font-style="italic">y</tspan><tspan dy="3" font-size="9">2</tspan><tspan dy="-3"> = 9</tspan></text>
+<line class="budget s-b1" x1="150.0" y1="52" x2="710.0" y2="52"/>
+<line class="axis" x1="150.0" y1="47" x2="150.0" y2="57"/>
+<text class="tick" x="150.0" y="72" text-anchor="middle">0</text>
+<circle class="cross" cx="448.7" cy="52" r="4.6"/>
+<text class="tick" x="448.7" y="72" text-anchor="middle">2.4</text>
+<circle class="cross" cx="576.7" cy="52" r="4.6"/>
+<text class="tick" x="576.7" y="72" text-anchor="middle">3.43</text>
+<line class="axis" x1="710.0" y1="47" x2="710.0" y2="57"/>
+<text class="tick" x="710.0" y="72" text-anchor="middle">4.5</text>
+<text class="tick" x="724.0" y="56">food</text>
+<text class="lbl halo f-b1 " x="299.3" y="38.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">1|1</tspan></text>
+<text class="mono-t" x="299.3" y="90" text-anchor="middle">– 0 0</text>
+<text class="lbl halo f-b1 " x="512.7" y="38.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">2|1</tspan></text>
+<text class="mono-t" x="512.7" y="90" text-anchor="middle">– 1 0</text>
+<text class="lbl halo f-b1 " x="643.3" y="38.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">3|1</tspan></text>
+<text class="mono-t" x="643.3" y="90" text-anchor="middle">– 1 1</text>
+<text class="ttl f-b2" x="16" y="133">Year 2</text>
+<text class="small" x="16" y="151">3<tspan font-style="italic">y</tspan><tspan dy="3" font-size="9">1</tspan><tspan dy="-3"> + 4</tspan><tspan font-style="italic">y</tspan><tspan dy="3" font-size="9">2</tspan><tspan dy="-3"> = 24</tspan></text>
+<line class="budget s-b2" x1="150.0" y1="136" x2="710.0" y2="136"/>
+<line class="axis" x1="150.0" y1="131" x2="150.0" y2="141"/>
+<text class="tick" x="150.0" y="156" text-anchor="middle">0</text>
+<circle class="cross" cx="318.0" cy="136" r="4.6"/>
+<text class="tick" x="318.0" y="156" text-anchor="middle">2.4</text>
+<circle class="cross" cx="570.0" cy="136" r="4.6"/>
+<text class="tick" x="570.0" y="156" text-anchor="middle">6</text>
+<line class="axis" x1="710.0" y1="131" x2="710.0" y2="141"/>
+<text class="tick" x="710.0" y="156" text-anchor="middle">8</text>
+<text class="tick" x="724.0" y="140">food</text>
+<text class="lbl halo f-b2 " x="234.0" y="122.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">1|2</tspan></text>
+<text class="mono-t" x="234.0" y="174" text-anchor="middle">1 – 0</text>
+<text class="lbl halo f-b2 " x="444.0" y="122.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">2|2</tspan></text>
+<text class="mono-t" x="444.0" y="174" text-anchor="middle">0 – 0</text>
+<text class="lbl halo f-b2 " x="640.0" y="122.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">3|2</tspan></text>
+<text class="mono-t" x="640.0" y="174" text-anchor="middle">0 – 1</text>
+<text class="ttl f-b3" x="16" y="217">Year 3</text>
+<text class="small" x="16" y="235"><tspan font-style="italic">y</tspan><tspan dy="3" font-size="9">1</tspan><tspan dy="-3"> + 4</tspan><tspan font-style="italic">y</tspan><tspan dy="3" font-size="9">2</tspan><tspan dy="-3"> = 12</tspan></text>
+<line class="budget s-b3" x1="150.0" y1="220" x2="710.0" y2="220"/>
+<line class="axis" x1="150.0" y1="215" x2="150.0" y2="225"/>
+<text class="tick" x="150.0" y="240" text-anchor="middle">0</text>
+<circle class="cross" cx="310.0" cy="220" r="4.6"/>
+<text class="tick" x="310.0" y="240" text-anchor="middle">3.43</text>
+<circle class="cross" cx="430.0" cy="220" r="4.6"/>
+<text class="tick" x="430.0" y="240" text-anchor="middle">6</text>
+<line class="axis" x1="710.0" y1="215" x2="710.0" y2="225"/>
+<text class="tick" x="710.0" y="240" text-anchor="middle">12</text>
+<text class="tick" x="724.0" y="224">food</text>
+<text class="lbl halo f-b3 " x="230.0" y="206.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">1|3</tspan></text>
+<text class="mono-t" x="230.0" y="258" text-anchor="middle">1 1 –</text>
+<text class="lbl halo f-b3 " x="370.0" y="206.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">2|3</tspan></text>
+<text class="mono-t" x="370.0" y="258" text-anchor="middle">0 1 –</text>
+<text class="lbl halo f-b3 " x="570.0" y="206.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">3|3</tspan></text>
+<text class="mono-t" x="570.0" y="258" text-anchor="middle">0 0 –</text>
+</svg>
+</div>
+<figcaption><b>Figure 2.</b> Each budget line drawn as a ruler of its food amount. On a line, the food amount fixes the other good: on ℬ<sub>1</sub>, <var>y</var><sub>2</sub> = 9 − 2<var>y</var><sub>1</sub>. The hollow circles are the crossing points. Under each patch are its bits: affordable in year 1, 2 and 3, with "–" for its own year.</figcaption>
+</figure>
+
+<div class="tblwrap">
+<table><thead><tr><th class="l">line</th><th class="l">patch</th><th class="l">stretch of the line</th><th class="l">a bundle in it</th><th class="l">its cost in the other years<br><span class="sm">vs that year's budget</span></th><th class="c">bits<br><span class="sm">years 1 2 3</span></th><th class="l">below-set<br><var>L</var><sub><var>i</var>|<var>j</var></sub></th></tr></thead><tbody><tr><td class="l" rowspan="3"><span class="b1">year 1</span></td><td class="l"><span class="b1"><var>x</var><sub>1|1</sub></span></td><td class="l">0 ≤ <var>y</var><sub>1</sub> &lt; 2.4</td><td class="l">(1, 7)</td><td class="l">year 2: 31 &gt; 24<br>year 3: 29 &gt; 12</td><td class="c bits">– 0 0</td><td class="l">∅</td></tr><tr><td class="l"><span class="b1"><var>x</var><sub>2|1</sub></span></td><td class="l">2.4 &lt; <var>y</var><sub>1</sub> &lt; 24/7</td><td class="l">(3, 3)</td><td class="l">year 2: 21 ≤ 24<br>year 3: 15 &gt; 12</td><td class="c bits">– 1 0</td><td class="l">{2}</td></tr><tr><td class="l"><span class="b1"><var>x</var><sub>3|1</sub></span></td><td class="l">24/7 &lt; <var>y</var><sub>1</sub> ≤ 4.5</td><td class="l">(4, 1)</td><td class="l">year 2: 16 ≤ 24<br>year 3: 8 ≤ 12</td><td class="c bits">– 1 1</td><td class="l">{2,3}</td></tr><tr><td class="l" rowspan="3"><span class="b2">year 2</span></td><td class="l"><span class="b2"><var>x</var><sub>1|2</sub></span></td><td class="l">0 ≤ <var>y</var><sub>1</sub> &lt; 2.4</td><td class="l">(0, 6)</td><td class="l">year 1: 6 ≤ 9<br>year 3: 24 &gt; 12</td><td class="c bits">1 – 0</td><td class="l">{1}</td></tr><tr><td class="l"><span class="b2"><var>x</var><sub>2|2</sub></span></td><td class="l">2.4 &lt; <var>y</var><sub>1</sub> &lt; 6</td><td class="l">(4, 3)</td><td class="l">year 1: 11 &gt; 9<br>year 3: 16 &gt; 12</td><td class="c bits">0 – 0</td><td class="l">∅</td></tr><tr><td class="l"><span class="b2"><var>x</var><sub>3|2</sub></span></td><td class="l">6 &lt; <var>y</var><sub>1</sub> ≤ 8</td><td class="l">(8, 0)</td><td class="l">year 1: 16 &gt; 9<br>year 3: 8 ≤ 12</td><td class="c bits">0 – 1</td><td class="l">{3}</td></tr><tr><td class="l" rowspan="3"><span class="b3">year 3</span></td><td class="l"><span class="b3"><var>x</var><sub>1|3</sub></span></td><td class="l">0 ≤ <var>y</var><sub>1</sub> &lt; 24/7</td><td class="l">(0, 3)</td><td class="l">year 1: 3 ≤ 9<br>year 2: 12 ≤ 24</td><td class="c bits">1 1 –</td><td class="l">{1,2}</td></tr><tr><td class="l"><span class="b3"><var>x</var><sub>2|3</sub></span></td><td class="l">24/7 &lt; <var>y</var><sub>1</sub> &lt; 6</td><td class="l">(4, 2)</td><td class="l">year 1: 10 &gt; 9<br>year 2: 20 ≤ 24</td><td class="c bits">0 1 –</td><td class="l">{2}</td></tr><tr><td class="l"><span class="b3"><var>x</var><sub>3|3</sub></span></td><td class="l">6 &lt; <var>y</var><sub>1</sub> ≤ 12</td><td class="l">(8, 1)</td><td class="l">year 1: 17 &gt; 9<br>year 2: 28 &gt; 24</td><td class="c bits">0 0 –</td><td class="l">∅</td></tr></tbody></table><p class="cap">All nine patches, from exact arithmetic <span class="chip">ours</span>. The below-set lists the years with bit 1: the budgets the patch lies below.</p>
+</div>
+
+<div class="box">
+<p class="label">Notation</p>
+<p><var>x</var><sub><var>i</var>|<var>j</var></sub> is patch <var>i</var> of year <var>j</var>'s line. Budget ℬ<sub><var>j</var></sub> has <var>I</var><sub><var>j</var></sub> patches, and <var>I</var> = Σ<sub><var>j</var></sub> <var>I</var><sub><var>j</var></sub> (here 3 + 3 + 3 = 9). The <strong>bits</strong> of a patch say in which other years it was affordable, and its <strong>below-set</strong> <var>L</var><sub><var>i</var>|<var>j</var></sub> lists those years (the budgets it lies below). Bits and below-sets carry the same information, and they are all that any algorithm on this page uses. KS store them as the −1 entries of their patch matrix <var>X</var>, and SCD as the parameters <var>X</var><sub><var>t</var>,<var>i</var>,<var>t</var>′</sub> = 1. The SCD code computes them for each household with exactly the test above (<code>budget_relation[k] = (cost &lt;= 1)</code> in <code>Endogenous.cpp</code>).</p>
+</div>
+
+<p>The crossing points lie on two lines at once. With continuous demand (the note's Assumption 1) no household lands exactly on one, so they are dropped, and SARP and GARP then coincide. With <var>K</var> goods, the other <var>J</var> − 1 budget planes cut a budget into at most Σ<sub><var>k</var>=0</sub><sup><var>K</var>−1</sup> C(<var>J</var>−1, <var>k</var>) patches. That is <var>J</var> for two goods, and 1 + (<var>J</var>−1) + (<var>J</var>−1)(<var>J</var>−2)/2 for three (301 at <var>J</var> = 25). KS's bound, 2<sup><var>J</var>−1</sup>, ignores the dimension.</p>
+</section>
+
+<!-- ============================================================ 4 -->
+<section id="dataset">
+<h2><span class="num">4</span>From bits to the dataset</h2>
+<p class="sub">Each household becomes one patch. The dataset is the share of each year's households in each patch.</p>
+
+<ol class="steps">
+<li>Take a household of year <var>j</var> and the bundle it bought, a point on ℬ<sub><var>j</var></sub>.</li>
+<li>Price the bundle in every other year: affordable there or not. These are its bits.</li>
+<li>The bits name its patch.</li>
+<li>Count the households in each patch, and divide by the year's sample size.</li>
+</ol>
+<p>Say 1,000 households were surveyed in each year:</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 760 434" role="img" aria-label="The three budget lines drawn as rulers of food, each cut into three patches, with each year's households placed in their patches.">
+<text class="small" x="150" y="22">bits = affordable in year 1, 2, 3 (– = its own year) · each dot = 50 households</text>
+<text class="ttl f-b1" x="16" y="75">Year 1</text>
+<text class="small" x="16" y="93">2<tspan font-style="italic">y</tspan><tspan dy="3" font-size="9">1</tspan><tspan dy="-3"> + </tspan><tspan font-style="italic">y</tspan><tspan dy="3" font-size="9">2</tspan><tspan dy="-3"> = 9</tspan></text>
+<line class="budget s-b1" x1="150.0" y1="78" x2="710.0" y2="78"/>
+<line class="axis" x1="150.0" y1="73" x2="150.0" y2="83"/>
+<text class="tick" x="150.0" y="98" text-anchor="middle">0</text>
+<circle class="cross" cx="448.7" cy="78" r="4.6"/>
+<text class="tick" x="448.7" y="98" text-anchor="middle">2.4</text>
+<circle class="cross" cx="576.7" cy="78" r="4.6"/>
+<text class="tick" x="576.7" y="98" text-anchor="middle">3.43</text>
+<line class="axis" x1="710.0" y1="73" x2="710.0" y2="83"/>
+<text class="tick" x="710.0" y="98" text-anchor="middle">4.5</text>
+<text class="tick" x="724.0" y="82">food</text>
+<text class="lbl halo f-b1 " x="299.3" y="38.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">1|1</tspan></text>
+<text class="mono-t" x="299.3" y="116" text-anchor="middle">– 0 0</text>
+<circle class="f-b1" cx="283.6" cy="62" r="3.7"/>
+<circle class="f-b1" cx="294.1" cy="62" r="3.7"/>
+<circle class="f-b1" cx="304.6" cy="62" r="3.7"/>
+<circle class="f-b1" cx="315.1" cy="62" r="3.7"/>
+<text class="small" x="299.3" y="134" text-anchor="middle">200 households</text>
+<text class="small" x="299.3" y="150" text-anchor="middle">share 0.20</text>
+<text class="lbl halo f-b1 " x="512.7" y="38.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">2|1</tspan></text>
+<text class="mono-t" x="512.7" y="116" text-anchor="middle">– 1 0</text>
+<circle class="f-b1" cx="465.4" cy="62" r="3.7"/>
+<circle class="f-b1" cx="475.9" cy="62" r="3.7"/>
+<circle class="f-b1" cx="486.4" cy="62" r="3.7"/>
+<circle class="f-b1" cx="496.9" cy="62" r="3.7"/>
+<circle class="f-b1" cx="507.4" cy="62" r="3.7"/>
+<circle class="f-b1" cx="517.9" cy="62" r="3.7"/>
+<circle class="f-b1" cx="528.4" cy="62" r="3.7"/>
+<circle class="f-b1" cx="538.9" cy="62" r="3.7"/>
+<circle class="f-b1" cx="549.4" cy="62" r="3.7"/>
+<circle class="f-b1" cx="559.9" cy="62" r="3.7"/>
+<text class="small" x="512.7" y="134" text-anchor="middle">500 households</text>
+<text class="small" x="512.7" y="150" text-anchor="middle">share 0.50</text>
+<text class="lbl halo f-b1 " x="643.3" y="38.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">3|1</tspan></text>
+<text class="mono-t" x="643.3" y="116" text-anchor="middle">– 1 1</text>
+<circle class="f-b1" cx="617.1" cy="62" r="3.7"/>
+<circle class="f-b1" cx="627.6" cy="62" r="3.7"/>
+<circle class="f-b1" cx="638.1" cy="62" r="3.7"/>
+<circle class="f-b1" cx="648.6" cy="62" r="3.7"/>
+<circle class="f-b1" cx="659.1" cy="62" r="3.7"/>
+<circle class="f-b1" cx="669.6" cy="62" r="3.7"/>
+<text class="small" x="643.3" y="134" text-anchor="middle">300 households</text>
+<text class="small" x="643.3" y="150" text-anchor="middle">share 0.30</text>
+<text class="ttl f-b2" x="16" y="213">Year 2</text>
+<text class="small" x="16" y="231">3<tspan font-style="italic">y</tspan><tspan dy="3" font-size="9">1</tspan><tspan dy="-3"> + 4</tspan><tspan font-style="italic">y</tspan><tspan dy="3" font-size="9">2</tspan><tspan dy="-3"> = 24</tspan></text>
+<line class="budget s-b2" x1="150.0" y1="216" x2="710.0" y2="216"/>
+<line class="axis" x1="150.0" y1="211" x2="150.0" y2="221"/>
+<text class="tick" x="150.0" y="236" text-anchor="middle">0</text>
+<circle class="cross" cx="318.0" cy="216" r="4.6"/>
+<text class="tick" x="318.0" y="236" text-anchor="middle">2.4</text>
+<circle class="cross" cx="570.0" cy="216" r="4.6"/>
+<text class="tick" x="570.0" y="236" text-anchor="middle">6</text>
+<line class="axis" x1="710.0" y1="211" x2="710.0" y2="221"/>
+<text class="tick" x="710.0" y="236" text-anchor="middle">8</text>
+<text class="tick" x="724.0" y="220">food</text>
+<text class="lbl halo f-b2 " x="234.0" y="176.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">1|2</tspan></text>
+<text class="mono-t" x="234.0" y="254" text-anchor="middle">1 – 0</text>
+<circle class="f-b2" cx="197.2" cy="200" r="3.7"/>
+<circle class="f-b2" cx="207.8" cy="200" r="3.7"/>
+<circle class="f-b2" cx="218.2" cy="200" r="3.7"/>
+<circle class="f-b2" cx="228.8" cy="200" r="3.7"/>
+<circle class="f-b2" cx="239.2" cy="200" r="3.7"/>
+<circle class="f-b2" cx="249.8" cy="200" r="3.7"/>
+<circle class="f-b2" cx="260.2" cy="200" r="3.7"/>
+<circle class="f-b2" cx="270.8" cy="200" r="3.7"/>
+<text class="small" x="234.0" y="272" text-anchor="middle">400 households</text>
+<text class="small" x="234.0" y="288" text-anchor="middle">share 0.40</text>
+<text class="lbl halo f-b2 " x="444.0" y="176.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">2|2</tspan></text>
+<text class="mono-t" x="444.0" y="254" text-anchor="middle">0 – 0</text>
+<circle class="f-b2" cx="407.2" cy="200" r="3.7"/>
+<circle class="f-b2" cx="417.8" cy="200" r="3.7"/>
+<circle class="f-b2" cx="428.2" cy="200" r="3.7"/>
+<circle class="f-b2" cx="438.8" cy="200" r="3.7"/>
+<circle class="f-b2" cx="449.2" cy="200" r="3.7"/>
+<circle class="f-b2" cx="459.8" cy="200" r="3.7"/>
+<circle class="f-b2" cx="470.2" cy="200" r="3.7"/>
+<circle class="f-b2" cx="480.8" cy="200" r="3.7"/>
+<text class="small" x="444.0" y="272" text-anchor="middle">400 households</text>
+<text class="small" x="444.0" y="288" text-anchor="middle">share 0.40</text>
+<text class="lbl halo f-b2 " x="640.0" y="176.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">3|2</tspan></text>
+<text class="mono-t" x="640.0" y="254" text-anchor="middle">0 – 1</text>
+<circle class="f-b2" cx="624.2" cy="200" r="3.7"/>
+<circle class="f-b2" cx="634.8" cy="200" r="3.7"/>
+<circle class="f-b2" cx="645.2" cy="200" r="3.7"/>
+<circle class="f-b2" cx="655.8" cy="200" r="3.7"/>
+<text class="small" x="640.0" y="272" text-anchor="middle">200 households</text>
+<text class="small" x="640.0" y="288" text-anchor="middle">share 0.20</text>
+<text class="ttl f-b3" x="16" y="351">Year 3</text>
+<text class="small" x="16" y="369"><tspan font-style="italic">y</tspan><tspan dy="3" font-size="9">1</tspan><tspan dy="-3"> + 4</tspan><tspan font-style="italic">y</tspan><tspan dy="3" font-size="9">2</tspan><tspan dy="-3"> = 12</tspan></text>
+<line class="budget s-b3" x1="150.0" y1="354" x2="710.0" y2="354"/>
+<line class="axis" x1="150.0" y1="349" x2="150.0" y2="359"/>
+<text class="tick" x="150.0" y="374" text-anchor="middle">0</text>
+<circle class="cross" cx="310.0" cy="354" r="4.6"/>
+<text class="tick" x="310.0" y="374" text-anchor="middle">3.43</text>
+<circle class="cross" cx="430.0" cy="354" r="4.6"/>
+<text class="tick" x="430.0" y="374" text-anchor="middle">6</text>
+<line class="axis" x1="710.0" y1="349" x2="710.0" y2="359"/>
+<text class="tick" x="710.0" y="374" text-anchor="middle">12</text>
+<text class="tick" x="724.0" y="358">food</text>
+<text class="lbl halo f-b3 " x="230.0" y="314.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">1|3</tspan></text>
+<text class="mono-t" x="230.0" y="392" text-anchor="middle">1 1 –</text>
+<circle class="f-b3" cx="203.8" cy="338" r="3.7"/>
+<circle class="f-b3" cx="214.2" cy="338" r="3.7"/>
+<circle class="f-b3" cx="224.8" cy="338" r="3.7"/>
+<circle class="f-b3" cx="235.2" cy="338" r="3.7"/>
+<circle class="f-b3" cx="245.8" cy="338" r="3.7"/>
+<circle class="f-b3" cx="256.2" cy="338" r="3.7"/>
+<text class="small" x="230.0" y="410" text-anchor="middle">300 households</text>
+<text class="small" x="230.0" y="426" text-anchor="middle">share 0.30</text>
+<text class="lbl halo f-b3 " x="370.0" y="314.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">2|3</tspan></text>
+<text class="mono-t" x="370.0" y="392" text-anchor="middle">0 1 –</text>
+<circle class="f-b3" cx="343.8" cy="338" r="3.7"/>
+<circle class="f-b3" cx="354.2" cy="338" r="3.7"/>
+<circle class="f-b3" cx="364.8" cy="338" r="3.7"/>
+<circle class="f-b3" cx="375.2" cy="338" r="3.7"/>
+<circle class="f-b3" cx="385.8" cy="338" r="3.7"/>
+<circle class="f-b3" cx="396.2" cy="338" r="3.7"/>
+<text class="small" x="370.0" y="410" text-anchor="middle">300 households</text>
+<text class="small" x="370.0" y="426" text-anchor="middle">share 0.30</text>
+<text class="lbl halo f-b3 " x="570.0" y="314.0" text-anchor="middle"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10.5">3|3</tspan></text>
+<text class="mono-t" x="570.0" y="392" text-anchor="middle">0 0 –</text>
+<circle class="f-b3" cx="533.2" cy="338" r="3.7"/>
+<circle class="f-b3" cx="543.8" cy="338" r="3.7"/>
+<circle class="f-b3" cx="554.2" cy="338" r="3.7"/>
+<circle class="f-b3" cx="564.8" cy="338" r="3.7"/>
+<circle class="f-b3" cx="575.2" cy="338" r="3.7"/>
+<circle class="f-b3" cx="585.8" cy="338" r="3.7"/>
+<circle class="f-b3" cx="596.2" cy="338" r="3.7"/>
+<circle class="f-b3" cx="606.8" cy="338" r="3.7"/>
+<text class="small" x="570.0" y="410" text-anchor="middle">400 households</text>
+<text class="small" x="570.0" y="426" text-anchor="middle">share 0.40</text>
+</svg>
+</div>
+<figcaption><b>Figure 3.</b> Each dot is 50 households, drawn in the patch its bundle lies in. Where a bundle sits inside its patch does not matter: only the patch is recorded.</figcaption>
+</figure>
+
+<div class="tblwrap">
+<table class="ds"><thead><tr><th class="l" rowspan="2">survey year</th><th class="l" rowspan="2">patch</th><th class="c" colspan="3">bundle affordable in year</th><th rowspan="2">households<br>(of 1,000)</th><th rowspan="2">share</th></tr><tr><th class="c">1</th><th class="c">2</th><th class="c">3</th></tr></thead><tbody><tr><td class="l" rowspan="3"><span class="b1">year 1</span></td><td class="l"><span class="b1"><var>x</var><sub>1|1</sub></span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td>200</td><td><var class="hat">π̂</var><sub>1|1</sub> = 0.20</td></tr><tr><td class="l"><span class="b1"><var>x</var><sub>2|1</sub></span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td>500</td><td><var class="hat">π̂</var><sub>2|1</sub> = 0.50</td></tr><tr><td class="l"><span class="b1"><var>x</var><sub>3|1</sub></span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td>300</td><td><var class="hat">π̂</var><sub>3|1</sub> = 0.30</td></tr><tr><td class="l" rowspan="3"><span class="b2">year 2</span></td><td class="l"><span class="b2"><var>x</var><sub>1|2</sub></span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td>400</td><td><var class="hat">π̂</var><sub>1|2</sub> = 0.40</td></tr><tr><td class="l"><span class="b2"><var>x</var><sub>2|2</sub></span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td>400</td><td><var class="hat">π̂</var><sub>2|2</sub> = 0.40</td></tr><tr><td class="l"><span class="b2"><var>x</var><sub>3|2</sub></span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td>200</td><td><var class="hat">π̂</var><sub>3|2</sub> = 0.20</td></tr><tr><td class="l" rowspan="3"><span class="b3">year 3</span></td><td class="l"><span class="b3"><var>x</var><sub>1|3</sub></span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td>300</td><td><var class="hat">π̂</var><sub>1|3</sub> = 0.30</td></tr><tr><td class="l"><span class="b3"><var>x</var><sub>2|3</sub></span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td>300</td><td><var class="hat">π̂</var><sub>2|3</sub> = 0.30</td></tr><tr><td class="l"><span class="b3"><var>x</var><sub>3|3</sub></span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td>400</td><td><var class="hat">π̂</var><sub>3|3</sub> = 0.40</td></tr></tbody></table>
+</div>
+
+<div class="box find">
+<p class="label">The final dataset</p>
+<p>This table is the whole input of the test: for every year, the share of households whose bundle was affordable in exactly this set of other years. The bundles themselves are no longer needed. In the note's notation it is the vector</p>
+<p><var>π</var> = (<var>π</var><sub>1|1</sub>, …, <var>π</var><sub><var>I</var><sub>1</sub>|1</sub>, …, <var>π</var><sub>1|<var>J</var></sub>, …, <var>π</var><sub><var>I<sub>J</sub></var>|<var>J</var></sub>),&nbsp; <var>π</var><sub><var>i</var>|<var>j</var></sub> = Pr(the bundle chosen in year <var>j</var> lies in patch <var>x</var><sub><var>i</var>|<var>j</var></sub>),</p>
+<p>estimated by the observed shares <var class="hat">π̂</var>. Here <var class="hat">π̂</var> = (0.2, 0.5, 0.3 | 0.4, 0.4, 0.2 | 0.3, 0.3, 0.4). A solver needs, for each year, its patches as bit vectors, their shares and the sample size.</p>
+</div>
+</section>
+
+<!-- ============================================================ 5 -->
+<section id="real">
+<h2><span class="num">5</span>The same steps on the real data</h2>
+<p class="sub">The first KS block: FES 1975–1981, three goods (food, nondurables, services), 9,303 households.</p>
+
+<h3>The files</h3>
+<p>The SCD replication repository ships KS's data in <code>C++ Source/input/</code>, two files per year and number of goods:</p>
+<pre><span class="cm"># 3goods-p75.csv: the prices of food, nondurables and services</span>
+0.034969   0.034969   0.034969
+
+<span class="cm"># 3goods-q75.csv: the number of households, then one row per household:</span>
+<span class="cm"># food share, nondurables share, services share, spending, income</span>
+1509
+0.613671,0.200054,0.186275,9.46266,24.237
+0.455437,0.0424837,0.50208,13.0465,23.123
+0.211096,0.0924441,0.69646,11.8907,44.993
+…</pre><ul><li><code>3goods-pYY.csv</code> holds the year's three prices divided by its median household spending, so the median household's budget is <var>p</var><sub><var>j</var></sub><sup>⊤</sup><var>y</var> = 1. 1975 is the base year: every price index is 1, and the median spending is 28.597 = 1/0.034969.</li><li><code>3goods-qYY.csv</code> starts with the number of households. Each row is one household: its budget shares for food, nondurables and services (they add up to 1), its total spending on the three goods, and its total income, which KS use as an instrument for spending.</li><li>The same folder has the 4- and 5-good versions (nondurables split into clothing and the rest, then alcohol as well) for all 25 years.</li></ul>
+
+<h3>One household, from shares to bits</h3>
+<p>The first row of <code>3goods-q75.csv</code> says this household gave 61.4% of its spending to food, 20.0% to nondurables and 18.6% to services. Placed on the 1975 median budget, its bundle is share / price for each good: (17.55, 5.72, 5.33), which costs exactly 1 at 1975 prices. Priced in the other years of the block:</p><div class="tblwrap"><table><thead><tr><th class="l"></th><th>1976</th><th>1977</th><th>1978</th><th>1979</th><th>1980</th><th>1981</th></tr></thead><tbody><tr><td class="l">cost at that year's prices</td><td>1.125</td><td>1.159</td><td>1.127</td><td>1.042</td><td>1.037</td><td>1.083</td></tr><tr><td class="l">affordable (cost ≤ 1)?</td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td></tr></tbody></table></div><p>Its bits are <span class="bits">– 0 0 0 0 0 0</span>: its bundle was affordable in no other year of the block.</p>
+<p>Three of these bits are the same for every 1975 household. In 1976, 1977 and 1978 every price rose faster than median spending, so those budgets lie entirely inside 1975's: no 1975 bundle was affordable there, and the bit is always 0. The 1979, 1980 and 1981 budgets cross the 1975 budget, so only those three bits can vary. Bits that never vary carry no information, and they are where the sparsity of real instances comes from (§9).</p>
+
+<h3>All households of 1975, counted per patch</h3>
+<div class="tblwrap"><table><thead><tr><th class="c" colspan="7">bits: the bundle was affordable in</th><th class="l" rowspan="2">in words</th><th rowspan="2">households</th><th rowspan="2">share</th></tr><tr><th class="c">1975</th><th class="c">1976</th><th class="c">1977</th><th class="c">1978</th><th class="c">1979</th><th class="c">1980</th><th class="c">1981</th></tr></thead><tbody><tr><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="l">no other year</td><td>1,250</td><td>0.828</td></tr><tr><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="l">1979</td><td>208</td><td>0.138</td></tr><tr><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="l">1979 and 1980</td><td>50</td><td>0.033</td></tr><tr><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="l">1980</td><td>1</td><td>0.001</td></tr><tr><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="l">1979, 1980 and 1981</td><td>0</td><td>0.000</td></tr></tbody></table><p class="cap">All 1,509 households of 1975, in the 1975–1981 block <span class="chip">ours</span>.</p></div><p>Of the 2<sup>3</sup> = 8 combinations of the three varying bits, the geometry of the 1975 budget allows 5, found by small LPs as KS and SCD do. Households land in 4 of them. The patch affordable in 1979, 1980 and 1981 has no household, but it still exists: a rational type may pick it, and its share is 0.</p>
+
+<h3>The whole block</h3>
+<div class="tblwrap"><table><thead><tr><th class="l">year</th><th>households</th><th class="l">bit always 0<br><span class="sm">budget inside this one</span></th><th class="l">bit always 1<br><span class="sm">budget outside this one</span></th><th class="l">bit varies<br><span class="sm">budgets cross</span></th><th>patches<br><var>I</var><sub><var>j</var></sub></th><th>patches with<br>households</th></tr></thead><tbody><tr><td class="l">1975</td><td>1,509</td><td class="l">’76, ’77, ’78</td><td class="l">–</td><td class="l">’79, ’80, ’81</td><td>5</td><td>4</td></tr><tr><td class="l">1976</td><td>1,283</td><td class="l">–</td><td class="l">’75, ’79, ’80</td><td class="l">’77, ’78, ’81</td><td>5</td><td>5</td></tr><tr><td class="l">1977</td><td>1,386</td><td class="l">–</td><td class="l">’75, ’79, ’80</td><td class="l">’76, ’78, ’81</td><td>6</td><td>3</td></tr><tr><td class="l">1978</td><td>1,260</td><td class="l">–</td><td class="l">’75, ’79, ’80</td><td class="l">’76, ’77, ’81</td><td>5</td><td>3</td></tr><tr><td class="l">1979</td><td>1,229</td><td class="l">’76, ’77, ’78, ’81</td><td class="l">–</td><td class="l">’75, ’80</td><td>4</td><td>4</td></tr><tr><td class="l">1980</td><td>1,248</td><td class="l">’76, ’77, ’78, ’81</td><td class="l">–</td><td class="l">’75, ’79</td><td>4</td><td>4</td></tr><tr><td class="l">1981</td><td>1,388</td><td class="l">–</td><td class="l">’79, ’80</td><td class="l">’75, ’76, ’77, ’78</td><td>7</td><td>4</td></tr></tbody></table><p class="cap">The 1975–1981 block <span class="chip">ours</span>: <var>I</var> = 36 patches and 6,409 rational types, the values in KS Table 4. Every household falls in one of the patches.</p></div>
+<details>
+<summary>The whole dataset of the block, patch by patch</summary>
+<div class="tblwrap">
+<table><thead><tr><th class="l" rowspan="2">survey year</th><th class="c" colspan="7">bits: the bundle was affordable in</th><th rowspan="2">households</th><th rowspan="2">share</th></tr><tr><th class="c">1975</th><th class="c">1976</th><th class="c">1977</th><th class="c">1978</th><th class="c">1979</th><th class="c">1980</th><th class="c">1981</th></tr></thead><tbody><tr><td class="l" rowspan="5">1975</td><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td>1,250</td><td>0.828</td></tr><tr><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td>208</td><td>0.138</td></tr><tr><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td>1</td><td>0.001</td></tr><tr><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td>50</td><td>0.033</td></tr><tr><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td>0</td><td>0.000</td></tr><tr><td class="l" rowspan="5">1976</td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td>2</td><td>0.002</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td>31</td><td>0.024</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td>57</td><td>0.044</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td>1,122</td><td>0.875</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td>71</td><td>0.055</td></tr><tr><td class="l" rowspan="6">1977</td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td>0</td><td>0.000</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td>49</td><td>0.035</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td>0</td><td>0.000</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td>0</td><td>0.000</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td>81</td><td>0.058</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td>1,256</td><td>0.906</td></tr><tr><td class="l" rowspan="5">1978</td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td>108</td><td>0.086</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td>0</td><td>0.000</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td>1,103</td><td>0.875</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td>49</td><td>0.039</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td>0</td><td>0.000</td></tr><tr><td class="l" rowspan="4">1979</td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td>332</td><td>0.270</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td>856</td><td>0.697</td></tr><tr><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td>2</td><td>0.002</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td>39</td><td>0.032</td></tr><tr><td class="l" rowspan="4">1980</td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td>1</td><td>0.001</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td>45</td><td>0.036</td></tr><tr><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td>57</td><td>0.046</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td class="c"><span class="nil">0</span></td><td>1,145</td><td>0.917</td></tr><tr><td class="l" rowspan="7">1981</td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td>0</td><td>0.000</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td>1,252</td><td>0.902</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td>0</td><td>0.000</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td>82</td><td>0.059</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td>0</td><td>0.000</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="nil">0</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td>16</td><td>0.012</td></tr><tr><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="one">1</span></td><td class="c"><span class="own">–</span></td><td>38</td><td>0.027</td></tr></tbody></table><p class="cap">Raw shares. KS replace them by a regression estimate at median spending (box below); the patches stay the same.</p>
+</div>
+</details>
+
+<div class="box">
+<p class="label">KS's <var class="hat">π̂</var> is a regression estimate, not the raw shares</p>
+<p>Real households spend different amounts, so within a year they lie on parallel lines rather than on one. The bundles above keep each household's budget shares and place it on the median budget (share divided by the normalized price), which is what the SCD code does. KS then estimate the patch probabilities at the median spending with a series regression and a control function, with income as the instrument (KS §5; <code>Endogenous.cpp</code> in the SCD code). The bits and the patches are exactly as above; only the numbers <var class="hat">π̂</var> change. The solver takes <var class="hat">π̂</var> as given (decision 2 of §10); the estimator is ported, for the comparison with SCD, in <code>existing_methods/scd_test.py</code>.</p>
+</div>
+</section>
+
+<!-- ============================================================ 6 -->
+<section id="test">
+<h2><span class="num">6</span>The test</h2>
+<p class="sub">A type is what one consumer would buy in every year. The data pass when they are a population mix of rational types.</p>
+
+<p><strong>Types.</strong> A choice type picks one patch in every year: what one consumer would buy if surveyed in year 1, in year 2 and in year 3. No household is ever seen in two years, but every consumer in the population has a type. With three patches per year there are 3 × 3 × 3 = 27 types. A type is written as a 0/1 vector <var>a</var> ∈ {0,1}<sup><var>I</var></sup> with a 1 at each patch it picks.</p>
+
+<p><strong>Rational types.</strong> Take the type that buys (3, 3), in <var>x</var><sub>2|1</sub>, in year 1 and (0, 6), in <var>x</var><sub>1|2</sub>, in year 2. In year 1, (0, 6) was affordable (it costs 6 ≤ 9), so the consumer prefers (3, 3). In year 2, (3, 3) was affordable (it costs 21 ≤ 24), so it prefers (0, 6). That is a contradiction. In bits: <var>x</var><sub>2|1</sub> has a 1 for year 2, and <var>x</var><sub>1|2</sub> has a 1 for year 1.</p>
+<p>In general, a 1 for year ℓ in the bits of a type's year-<var>j</var> pick says that the consumer is better off in year ℓ: it could have bought its year-<var>j</var> bundle there, and chose something else. A type is <strong>rational</strong> exactly when these statements fit together, that is, when the years can be <strong>ranked</strong>, best-off first, so that every pick has 1s only for years ranked above its own. This is SARP: the revealed-preference graph, with an arc ℬ<sub>ℓ</sub> → ℬ<sub><var>j</var></sub> for each such 1, has no cycle, and a ranking is a topological order of it. Both solvers below work with these rankings.</p>
+
+<figure>
+<div class="grid3">
+<div><table class="tg"><caption>year 3 picks <span class="b3"><var>x</var><sub>1|3</sub></span></caption>
+<thead><tr><th></th><th><span class="b2"><var>x</var><sub>1|2</sub></span></th><th><span class="b2"><var>x</var><sub>2|2</sub></span></th><th><span class="b2"><var>x</var><sub>3|2</sub></span></th></tr></thead><tbody>
+<tr><th><span class="b1"><var>x</var><sub>1|1</sub></span></th><td class="ok">✓<small>1 ranking</small></td><td class="ok">✓<small>2 rankings</small></td><td class="bad">✗<small>2↔3</small></td></tr>
+<tr><th><span class="b1"><var>x</var><sub>2|1</sub></span></th><td class="bad">✗<small>1↔2</small></td><td class="ok">✓<small>1 ranking</small></td><td class="bad">✗<small>2↔3</small></td></tr>
+<tr><th><span class="b1"><var>x</var><sub>3|1</sub></span></th><td class="bad">✗<small>1↔2, 1↔3</small></td><td class="bad">✗<small>1↔3</small></td><td class="bad">✗<small>1↔3, 2↔3</small></td></tr>
+</tbody></table></div>
+<div><table class="tg"><caption>year 3 picks <span class="b3"><var>x</var><sub>2|3</sub></span></caption>
+<thead><tr><th></th><th><span class="b2"><var>x</var><sub>1|2</sub></span></th><th><span class="b2"><var>x</var><sub>2|2</sub></span></th><th><span class="b2"><var>x</var><sub>3|2</sub></span></th></tr></thead><tbody>
+<tr><th><span class="b1"><var>x</var><sub>1|1</sub></span></th><td class="ok">✓<small>1 ranking</small></td><td class="ok">✓<small>3 rankings</small></td><td class="bad">✗<small>2↔3</small></td></tr>
+<tr><th><span class="b1"><var>x</var><sub>2|1</sub></span></th><td class="bad">✗<small>1↔2</small></td><td class="ok">✓<small>2 rankings</small></td><td class="bad">✗<small>2↔3</small></td></tr>
+<tr><th><span class="b1"><var>x</var><sub>3|1</sub></span></th><td class="bad">✗<small>1↔2</small></td><td class="ok">✓<small>1 ranking</small></td><td class="bad">✗<small>2↔3</small></td></tr>
+</tbody></table></div>
+<div><table class="tg"><caption>year 3 picks <span class="b3"><var>x</var><sub>3|3</sub></span></caption>
+<thead><tr><th></th><th><span class="b2"><var>x</var><sub>1|2</sub></span></th><th><span class="b2"><var>x</var><sub>2|2</sub></span></th><th><span class="b2"><var>x</var><sub>3|2</sub></span></th></tr></thead><tbody>
+<tr><th><span class="b1"><var>x</var><sub>1|1</sub></span></th><td class="ok">✓<small>3 rankings</small></td><td class="ok">✓<small>6 rankings</small></td><td class="ok">✓<small>3 rankings</small></td></tr>
+<tr><th><span class="b1"><var>x</var><sub>2|1</sub></span></th><td class="bad">✗<small>1↔2</small></td><td class="ok">✓<small>3 rankings</small></td><td class="ok">✓<small>1 ranking</small></td></tr>
+<tr><th><span class="b1"><var>x</var><sub>3|1</sub></span></th><td class="bad">✗<small>1↔2</small></td><td class="ok">✓<small>2 rankings</small></td><td class="ok">✓<small>1 ranking</small></td></tr>
+</tbody></table></div>
+</div>
+<figcaption><b>Figure 4.</b> All 27 types. Rows: the patch picked in year 1; columns: in year 2; panels: in year 3. Green: rational, and the small number is how many rankings it fits. Red: irrational, with the two years whose picks were each affordable in the other. With two goods every contradiction involves just two years (Rose 1958); the box at the end of this section shows what three goods add.</figcaption>
+</figure>
+
+<p><strong>A check these data fail.</strong> In year 1, <var class="hat">π̂</var><sub>2|1</sub> + <var class="hat">π̂</var><sub>3|1</sub> = 0.8 of the households bought bundles that were affordable in year 2. In year 2, <var class="hat">π̂</var><sub>1|2</sub> = 0.4 bought bundles that were affordable in year 1. No rational consumer is in both groups, and both shares describe the same population, so they can add up to at most 1. They add up to 1.2: at least 20% of the population would have to contradict itself. So these data cannot come from rational consumers, although no household was ever seen twice.</p>
+
+<p><strong>The polytope.</strong> Collect the 14 rational types as the columns of a matrix <var>A</var> (9 × 14, shown in §7). By KS Theorem 3.1 the data are consistent with a population of rational consumers exactly when</p>
+<div class="dm"><var>π</var> ∈ 𝒫<sup>KS</sup> = { <var>Av</var> : <var>v</var> ≥ 0 },&nbsp;&nbsp; equivalently <var>π</var> = <var>Av</var> with <var>v</var> ∈ Δ<sup><var>T</var></sup>, the population shares of the <var>T</var> rational types.</div>
+<p>The two forms agree because every type has exactly one 1 per year, so weights that reproduce shares adding up to one in each year add up to one. With two goods the facets of this polytope (Qhull <span class="chip">ours</span>) are 7 nonnegativity constraints and one condition per pair of years, of the kind just checked:</p>
+<div class="dm"><var>π</var><sub>2|1</sub> + <var>π</var><sub>3|1</sub> + <var>π</var><sub>1|2</sub> ≤ 1&nbsp;&nbsp;(years 1 and 2; on <var class='hat'>π̂</var>: 1.2, <span class="bad-t">fails</span>)<br><var>π</var><sub>3|1</sub> + <var>π</var><sub>1|3</sub> ≤ 1&nbsp;&nbsp;(years 1 and 3; on <var class='hat'>π̂</var>: 0.6, <span class="yes">holds</span>)<br><var>π</var><sub>3|2</sub> + <var>π</var><sub>1|3</sub> + <var>π</var><sub>2|3</sub> ≤ 1&nbsp;&nbsp;(years 2 and 3; on <var class='hat'>π̂</var>: 0.8, <span class="yes">holds</span>)</div>
+
+<p><strong>The statistic.</strong> With <var>N</var> households,</p>
+<div class="dm"><var>J</var><sub><var>N</var></sub> = <var>N</var> · min<sub><var>v</var> ≥ 0</sub> (<var class="hat">π̂</var> − <var>Av</var>)<sup>⊤</sup> Ω (<var class="hat">π̂</var> − <var>Av</var>),&nbsp;&nbsp; Ω diagonal and positive definite (the identity in both codes).</div>
+<div class="tblwrap"><table><thead><tr><th class="l" rowspan="2">year</th><th class="c" colspan="3">observed <var class="hat">π̂</var></th><th class="c" colspan="3">nearest consistent <var class="hat">η̂</var></th></tr><tr><th>patch 1</th><th>patch 2</th><th>patch 3</th><th>patch 1</th><th>patch 2</th><th>patch 3</th></tr></thead><tbody><tr><td class="l"><span class="b1">year 1</span></td><td>0.20</td><td>0.50</td><td>0.30</td><td>0.30</td><td>0.45</td><td>0.25</td></tr><tr><td class="l"><span class="b2">year 2</span></td><td>0.40</td><td>0.40</td><td>0.20</td><td>0.30</td><td>0.45</td><td>0.25</td></tr><tr><td class="l"><span class="b3">year 3</span></td><td>0.30</td><td>0.30</td><td>0.40</td><td>0.30</td><td>0.30</td><td>0.40</td></tr></tbody></table></div><p>The nearest consistent shares <var class="hat">η̂</var> move probability inside years 1 and 2 until the years-1-and-2 condition holds with equality, and leave year 3 alone. Then ‖<var class="hat">π̂</var> − <var class="hat">η̂</var>‖² = 0.03 and <var>J</var><sub><var>N</var></sub> = 0.03·<var>N</var> (<span class="chip">ours</span>, by NNLS on all 14 types). The cone and simplex versions agree here: the optimal weights already add up to one.</p>
+<p>One population mix that gives <var class='hat'>η̂</var> (it is not unique): 0.30 of type (<var>x</var><sub>1|1</sub>, <var>x</var><sub>1|2</sub>, <var>x</var><sub>2|3</sub>) + 0.30 of type (<var>x</var><sub>2|1</sub>, <var>x</var><sub>2|2</sub>, <var>x</var><sub>1|3</sub>) + 0.15 of type (<var>x</var><sub>2|1</sub>, <var>x</var><sub>2|2</sub>, <var>x</var><sub>3|3</sub>) + 0.25 of type (<var>x</var><sub>3|1</sub>, <var>x</var><sub>3|2</sub>, <var>x</var><sub>3|3</sub>).</p>
+<p><strong>The critical value</strong> comes from KS's tightened bootstrap. Replace <var>v</var> ≥ 0 by <var>v</var> ≥ (<var>τ</var><sub><var>N</var></sub>/<var>T</var>)·<b>1</b> and take the tightened projection <var class="hat">η̂</var><sub><var>τ</var></sub>. Recenter each bootstrap draw as <var class="hat">π̂</var><sup>*(<var>r</var>)</sup> − <var class="hat">π̂</var> + <var class="hat">η̂</var><sub><var>τ</var></sub> and project it onto the tightened cone. The p-value is the share of draws with <var>J</var><sup>*(<var>r</var>)</sup> ≥ <var>J</var><sub><var>N</var></sub>. Both papers use <var>R</var> = 1,000 draws, so one test is 2 + <var>R</var> projections, and computing projections fast is the whole job of a solver.</p>
+
+<div class="box">
+<p class="label">Is two goods representative? Yes for the machinery, no for SARP itself</p>
+<p>Two goods show everything about patches, bits, types, <var>A</var> and the flow graph. They do not show what SARP adds over WARP, because with two goods every contradiction is between two years. KS's Example 3.2 is the smallest case where it matters: three goods and three years, with <var>p</var><sub>1</sub> = (½, ¼, ¼), <var>p</var><sub>2</sub> = (¼, ½, ¼) and <var>p</var><sub>3</sub> = (¼, ¼, ½). On ℬ<sub><var>j</var></sub> the other budgets cut along <var>y</var><sub><var>j</var></sub> = <var>y</var><sub>ℓ</sub>, two lines through (1, 1, 1), so each budget has 4 patches: affordable in no other year, in one of the two, or in both.</p>
+<p>Of the 64 types, 25 are rational, the most possible, since every acyclic graph on three years occurs. The flow graph has 8 nodes, 27 arcs and 48 paths <span class="chip">ours</span>. Two types pass every two-year check but cycle through all three years. One picks the patch affordable in year 2 in year 1, the patch affordable in year 3 in year 2, and the patch affordable in year 1 in year 3, which gives 2 → 1 → 3 → 2. The polytope (17 facets) then has a facet that no two-year condition gives:</p>
+<div class="dm"><var>π</var><sub>1|1</sub> + <var>π</var><sub>1|2</sub> + <var>π</var><sub>1|3</sub> ≥ 1, where <var>x</var><sub>1|<var>j</var></sub> is the patch of year <var>j</var> affordable in no other year: every ranking has a best-off year, whose pick must be such a patch, and the two cycling types pick none.</div>
+<figure style="margin-bottom:12px">
+<div class="fig">
+<svg viewBox="0 0 720 250" role="img" aria-label="Three triangles, one per budget of KS Example 3.2, each cut into four patches by two lines through its centre; one patch per budget is coloured, forming a three-budget cycle.">
+<polygon class="reg" points="40.0,187.0 210.0,187.0 125.0,113.5"/>
+<polygon class="reg-hi1" points="210.0,187.0 125.0,113.5 153.3,89.0"/>
+<polygon class="reg" points="40.0,187.0 125.0,113.5 96.7,89.0"/>
+<polygon class="reg" points="125.0,40.0 96.7,89.0 125.0,113.5 153.3,89.0"/>
+<text class="small halo" x="125.0" y="166.5" text-anchor="middle" font-size="11">∅</text>
+<text class="small halo" x="162.8" y="133.8" text-anchor="middle" font-size="11">{2}</text>
+<text class="small halo" x="87.2" y="133.8" text-anchor="middle" font-size="11">{3}</text>
+<text class="small halo" x="125.0" y="82.9" text-anchor="middle" font-size="11">{2,3}</text>
+<text class="ttl f-b1" x="125" y="22" text-anchor="middle">year 1</text>
+<text class="small" x="125.0" y="34.0" text-anchor="middle">only y1</text>
+<text class="small" x="40.0" y="203.0" text-anchor="middle">only y2</text>
+<text class="small" x="210.0" y="203.0" text-anchor="middle">only y3</text>
+<polygon class="reg" points="280.0,187.0 450.0,187.0 365.0,113.5"/>
+<polygon class="reg" points="450.0,187.0 365.0,113.5 393.3,89.0"/>
+<polygon class="reg-hi2" points="280.0,187.0 365.0,113.5 336.7,89.0"/>
+<polygon class="reg" points="365.0,40.0 336.7,89.0 365.0,113.5 393.3,89.0"/>
+<text class="small halo" x="365.0" y="166.5" text-anchor="middle" font-size="11">∅</text>
+<text class="small halo" x="402.8" y="133.8" text-anchor="middle" font-size="11">{1}</text>
+<text class="small halo" x="327.2" y="133.8" text-anchor="middle" font-size="11">{3}</text>
+<text class="small halo" x="365.0" y="82.9" text-anchor="middle" font-size="11">{1,3}</text>
+<text class="ttl f-b2" x="365" y="22" text-anchor="middle">year 2</text>
+<text class="small" x="365.0" y="34.0" text-anchor="middle">only y2</text>
+<text class="small" x="280.0" y="203.0" text-anchor="middle">only y1</text>
+<text class="small" x="450.0" y="203.0" text-anchor="middle">only y3</text>
+<polygon class="reg" points="520.0,187.0 690.0,187.0 605.0,113.5"/>
+<polygon class="reg-hi3" points="690.0,187.0 605.0,113.5 633.3,89.0"/>
+<polygon class="reg" points="520.0,187.0 605.0,113.5 576.7,89.0"/>
+<polygon class="reg" points="605.0,40.0 576.7,89.0 605.0,113.5 633.3,89.0"/>
+<text class="small halo" x="605.0" y="166.5" text-anchor="middle" font-size="11">∅</text>
+<text class="small halo" x="642.8" y="133.8" text-anchor="middle" font-size="11">{1}</text>
+<text class="small halo" x="567.2" y="133.8" text-anchor="middle" font-size="11">{2}</text>
+<text class="small halo" x="605.0" y="82.9" text-anchor="middle" font-size="11">{1,2}</text>
+<text class="ttl f-b3" x="605" y="22" text-anchor="middle">year 3</text>
+<text class="small" x="605.0" y="34.0" text-anchor="middle">only y3</text>
+<text class="small" x="520.0" y="203.0" text-anchor="middle">only y1</text>
+<text class="small" x="690.0" y="203.0" text-anchor="middle">only y2</text>
+<text class="small" x="360" y="242" text-anchor="middle">coloured: year 1 picks the patch affordable in year 2, year 2 the one affordable in 3, year 3 the one affordable in 1</text>
+</svg>
+</div>
+<figcaption><b>Figure 5.</b> KS Example 3.2: each budget is a triangle, which the other two budgets cut into four patches, labelled by their below-sets. Coloured: the three picks of a type that passes every two-year check but violates SARP. This labelling is ours, not KS's.</figcaption>
+</figure>
+<p>The applications use three to five goods, where patches are polygons and cycles of every length can occur. Two goods are enough to learn the method; three goods are needed to test SARP itself.</p>
+</div>
+
+<div class="box">
+<p class="label">Cone or simplex: the solver offers both</p>
+<p>KS's <var>J</var><sub><var>N</var></sub> projects onto the cone {<var>Av</var> : <var>v</var> ≥ 0}, and SCD do the same. The note's unit flow is the simplex version. Even when <var class="hat">π̂</var> adds up to one in every year, the cone projection can put total weight other than one on the types and get closer. On KS Example 3.2 with 200 random <var class="hat">π̂</var>, the simplex distance was up to 3.6% larger, with cone weights from 0.86 to 1.09 <span class="chip">ours</span>. To reproduce the papers' statistics, solve the cone version: a flow whose total is free. The pricing problem is the same in both versions. The solver offers the simplex (its default) and the cone (<code>master="simplex"</code>, <code>"cone"</code>).</p>
+</div>
+</section>
+
+<!-- ============================================================ 7 -->
+<section id="existing">
+<h2><span class="num">7</span>Solving it the existing way</h2>
+<p class="sub">Both methods compute the projection of §6. Kitamura and Stoye list every rational type first; Smeulders, Cherchye and De Rock generate the useful ones on demand.</p>
+
+<h3>Kitamura and Stoye (2018): list every type, then solve one QP</h3>
+<ol class="steps">
+<li><strong>Patches and bits</strong>, their matrix <var>X</var> (footnote 5). For each budget, branch over the sides of the other budgets, and keep a sign pattern when a small LP finds a bundle of the budget that has it. In the example this gives the 9 patches of §3.</li>
+<li><strong>Rational types</strong> (§3.4.2). A depth-first search picks a patch in year 1, then in year 2, and so on. It abandons a partial pick as soon as its revealed-preference graph has a cycle (checked by DFS or Floyd–Warshall, §3.4.1). The leaves reached are the columns of <var>A</var>; in the example 14 of the 27 survive:</li>
+</ol>
+<div class="tblwrap">
+<table class="amat"><thead><tr><th class="l">patch</th><th class="c">t<sub>1</sub><br><span class="mono" style="font-weight:400;color:var(--muted)">111</span></th><th class="c">t<sub>2</sub><br><span class="mono" style="font-weight:400;color:var(--muted)">112</span></th><th class="c">t<sub>3</sub><br><span class="mono" style="font-weight:400;color:var(--muted)">113</span></th><th class="c">t<sub>4</sub><br><span class="mono" style="font-weight:400;color:var(--muted)">121</span></th><th class="c">t<sub>5</sub><br><span class="mono" style="font-weight:400;color:var(--muted)">122</span></th><th class="c">t<sub>6</sub><br><span class="mono" style="font-weight:400;color:var(--muted)">123</span></th><th class="c">t<sub>7</sub><br><span class="mono" style="font-weight:400;color:var(--muted)">133</span></th><th class="c">t<sub>8</sub><br><span class="mono" style="font-weight:400;color:var(--muted)">221</span></th><th class="c">t<sub>9</sub><br><span class="mono" style="font-weight:400;color:var(--muted)">222</span></th><th class="c">t<sub>10</sub><br><span class="mono" style="font-weight:400;color:var(--muted)">223</span></th><th class="c">t<sub>11</sub><br><span class="mono" style="font-weight:400;color:var(--muted)">233</span></th><th class="c">t<sub>12</sub><br><span class="mono" style="font-weight:400;color:var(--muted)">322</span></th><th class="c">t<sub>13</sub><br><span class="mono" style="font-weight:400;color:var(--muted)">323</span></th><th class="c">t<sub>14</sub><br><span class="mono" style="font-weight:400;color:var(--muted)">333</span></th></tr></thead><tbody><tr><td class="l"><span class="b1"><var>x</var><sub>1|1</sub></span></td><td><span class="dot b1"></span></td><td><span class="dot b1"></span></td><td><span class="dot b1"></span></td><td><span class="dot b1"></span></td><td><span class="dot b1"></span></td><td><span class="dot b1"></span></td><td><span class="dot b1"></span></td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td></tr>
+<tr><td class="l"><span class="b1"><var>x</var><sub>2|1</sub></span></td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td><span class="dot b1"></span></td><td><span class="dot b1"></span></td><td><span class="dot b1"></span></td><td><span class="dot b1"></span></td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td></tr>
+<tr><td class="l"><span class="b1"><var>x</var><sub>3|1</sub></span></td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td><span class="dot b1"></span></td><td><span class="dot b1"></span></td><td><span class="dot b1"></span></td></tr>
+<tr><td class="l"><span class="b2"><var>x</var><sub>1|2</sub></span></td><td><span class="dot b2"></span></td><td><span class="dot b2"></span></td><td><span class="dot b2"></span></td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td></tr>
+<tr><td class="l"><span class="b2"><var>x</var><sub>2|2</sub></span></td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td><span class="dot b2"></span></td><td><span class="dot b2"></span></td><td><span class="dot b2"></span></td><td class="zero">·</td><td><span class="dot b2"></span></td><td><span class="dot b2"></span></td><td><span class="dot b2"></span></td><td class="zero">·</td><td><span class="dot b2"></span></td><td><span class="dot b2"></span></td><td class="zero">·</td></tr>
+<tr><td class="l"><span class="b2"><var>x</var><sub>3|2</sub></span></td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td><span class="dot b2"></span></td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td><span class="dot b2"></span></td><td class="zero">·</td><td class="zero">·</td><td><span class="dot b2"></span></td></tr>
+<tr><td class="l"><span class="b3"><var>x</var><sub>1|3</sub></span></td><td><span class="dot b3"></span></td><td class="zero">·</td><td class="zero">·</td><td><span class="dot b3"></span></td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td><span class="dot b3"></span></td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td></tr>
+<tr><td class="l"><span class="b3"><var>x</var><sub>2|3</sub></span></td><td class="zero">·</td><td><span class="dot b3"></span></td><td class="zero">·</td><td class="zero">·</td><td><span class="dot b3"></span></td><td class="zero">·</td><td class="zero">·</td><td class="zero">·</td><td><span class="dot b3"></span></td><td class="zero">·</td><td class="zero">·</td><td><span class="dot b3"></span></td><td class="zero">·</td><td class="zero">·</td></tr>
+<tr><td class="l"><span class="b3"><var>x</var><sub>3|3</sub></span></td><td class="zero">·</td><td class="zero">·</td><td><span class="dot b3"></span></td><td class="zero">·</td><td class="zero">·</td><td><span class="dot b3"></span></td><td><span class="dot b3"></span></td><td class="zero">·</td><td class="zero">·</td><td><span class="dot b3"></span></td><td><span class="dot b3"></span></td><td class="zero">·</td><td><span class="dot b3"></span></td><td><span class="dot b3"></span></td></tr></tbody></table>
+<p class="cap">The 9 × 14 matrix <var>A</var>: one row per patch and one column per rational type. The digits under each column are the patches it picks in years 1, 2 and 3. Each column has exactly one dot per year.</p>
+</div>
+<ol class="steps" style="counter-reset: st 2">
+<li><strong>One QP</strong> over all columns: min<sub><var>v</var> ≥ 0</sub> ‖<var class="hat">π̂</var> − <var>Av</var>‖². In the example it puts weight on 4 of the 14 types (the mix in §6) and returns <var class="hat">η̂</var> at squared distance 0.03.</li>
+<li><strong>The bootstrap</strong>: <var>R</var> = 1,000 more QPs with the same <var>A</var>, one per resampled <var class="hat">π̂</var>.</li>
+</ol>
+<p><strong>Why it does not scale.</strong> The number of rational types grows like the number of acyclic directed graphs on <var>J</var> labelled nodes: 25, 543, 29,281, 3.8·10<sup>6</sup>, 1.1·10<sup>9</sup> and 7.8·10<sup>11</sup> for <var>J</var> = 3, …, 8 in the worst case (KS Table 1). On the FES data <var>T</var> reaches 336,467 at <var>J</var> = 7 (KS Table 4), and for three goods it is about 6.9·10<sup>9</sup> to 2.6·10<sup>13</sup> at <var>J</var> = 15 and 2.7·10<sup>16</sup> to 6.5·10<sup>20</sup> at <var>J</var> = 20 (SCD Table I). On a laptop one <var>A</var> took up to an hour and one <var>J</var><sub><var>N</var></sub> about five seconds, and Tables 4 and 5 took a few days on a 32-node cluster (KS footnote 17). Computing <var>J</var><sub><var>N</var></sub> is NP-hard in general (SCD Theorem 1).</p>
+
+<h3>Smeulders, Cherchye and De Rock (2021): column generation</h3>
+<p>The projection is a mix of few types: 4 of the 14 in the example, and never more than <var>I</var>. Column generation therefore starts with no types and, in each round, adds the type that helps most, until none helps:</p>
+<ol class="steps">
+<li><strong>Master.</strong> Project <var class="hat">π̂</var> onto the mixes of the types found so far, a small QP (CPLEX in their code). This gives <var>η̄</var> and the residual <var>r</var> = <var class="hat">π̂</var> − <var>η̄</var>.</li>
+<li><strong>Pricing.</strong> Find the rational type <var>a</var> with the largest <var>r</var><sup>⊤</sup><var>a</var>. Adding it lowers the distance exactly when <var>r</var><sup>⊤</sup><var>a</var> &gt; <var>r</var><sup>⊤</sup><var>η̄</var> (their condition (9), after Wolfe). If no type passes, <var>η̄</var> is already the projection onto the whole polytope.</li>
+<li>Add the type, and go back to step 1.</li>
+</ol>
+<p><strong>Pricing as an integer program</strong> (their (17)–(23)). Binaries <var>δ</var><sub><var>i</var>|<var>j</var></sub> pick patch <var>i</var> in year <var>j</var>, and <var>ψ</var><sub><var>j</var>,ℓ</sub> = 1 says the pick of year <var>j</var> is revealed preferred to the pick of year ℓ (SCD write <var>δ</var><sub><var>t</var>,<var>i</var></sub> and <var>ψ</var><sub><var>t</var>,<var>t</var>′</sub>, with <var>t</var> for years). The <var>ψ</var> are the ranking of §6. On the example, in round 1, where <var>r</var> = <var class="hat">π̂</var>:</p>
+<div class="dm ip"><div><span class="tag">objective</span> maximize 0.2&#8239;<var>δ</var><sub>1|1</sub> + 0.5&#8239;<var>δ</var><sub>2|1</sub> + 0.3&#8239;<var>δ</var><sub>3|1</sub> + 0.4&#8239;<var>δ</var><sub>1|2</sub> + 0.4&#8239;<var>δ</var><sub>2|2</sub> + 0.2&#8239;<var>δ</var><sub>3|2</sub> + 0.3&#8239;<var>δ</var><sub>1|3</sub> + 0.3&#8239;<var>δ</var><sub>2|3</sub> + 0.4&#8239;<var>δ</var><sub>3|3</sub></div><div><span class="tag">(18)</span> one patch per year: <var>δ</var><sub>1|1</sub> + <var>δ</var><sub>2|1</sub> + <var>δ</var><sub>3|1</sub> = 1,&ensp; <var>δ</var><sub>1|2</sub> + <var>δ</var><sub>2|2</sub> + <var>δ</var><sub>3|2</sub> = 1,&ensp; <var>δ</var><sub>1|3</sub> + <var>δ</var><sub>2|3</sub> + <var>δ</var><sub>3|3</sub> = 1</div><div><span class="tag">(19)</span> a pick that was affordable in year ℓ makes the pick of year ℓ preferred to it: <var>δ</var><sub>2|1</sub> + <var>δ</var><sub>3|1</sub> ≤ <var>ψ</var><sub>2,1</sub>,&ensp; <var>δ</var><sub>3|1</sub> ≤ <var>ψ</var><sub>3,1</sub>,&ensp; <var>δ</var><sub>1|2</sub> ≤ <var>ψ</var><sub>1,2</sub>,&ensp; <var>δ</var><sub>3|2</sub> ≤ <var>ψ</var><sub>3,2</sub>,&ensp; <var>δ</var><sub>1|3</sub> ≤ <var>ψ</var><sub>1,3</sub>,&ensp; <var>δ</var><sub>1|3</sub> + <var>δ</var><sub>2|3</sub> ≤ <var>ψ</var><sub>2,3</sub></div><div><span class="tag">(20)</span> transitivity: <var>ψ</var><sub><var>j</var>,ℓ</sub> + <var>ψ</var><sub>ℓ,<var>m</var></sub> − <var>ψ</var><sub><var>j</var>,<var>m</var></sub> ≤ 1 for the six orderings (<var>j</var>, ℓ, <var>m</var>) of the three years</div><div><span class="tag">(21)</span> no two-way preference, hence no cycle: <var>ψ</var><sub>1,2</sub> + <var>ψ</var><sub>2,1</sub> ≤ 1,&ensp; <var>ψ</var><sub>1,3</sub> + <var>ψ</var><sub>3,1</sub> ≤ 1,&ensp; <var>ψ</var><sub>2,3</sub> + <var>ψ</var><sub>3,2</sub> ≤ 1</div><div><span class="tag">(22–23)</span> all binary: 9 <var>δ</var> and 6 <var>ψ</var></div></div><p>The optimum (HiGHS, <span class="chip">ours</span>) is 1.3. It picks <span class="b1"><var>x</var><sub>2|1</sub></span>, <span class="b2"><var>x</var><sub>2|2</sub></span>, <span class="b3"><var>x</var><sub>3|3</sub></span>, and (19) forces <var>ψ</var><sub>2,1</sub> = 1 because <var>x</var><sub>2|1</sub> was affordable in year 2. This is the paper's formulation, and the solver's <code>ip_cg</code> uses it. SCD's C++ code (IP_Model2/3, ported in <code>existing_methods/scd_pricing.py</code>) states the order differently: <var>ψ</var><sub>j,ℓ</sub> + <var>ψ</var><sub>ℓ,j</sub> = 1 for every pair (a complete order) and no 3-cycles, <var>ψ</var><sub>j,ℓ</sub> + <var>ψ</var><sub>ℓ,m</sub> + <var>ψ</var><sub>m,j</sub> ≤ 2 for every triple in both directions, in place of (20)–(21). A complete order without 3-cycles is transitive, so it admits the same rational types.</p>
+
+<p>The whole run on the example <span class="chip">ours</span>:</p>
+<div class="tblwrap">
+<table><thead><tr><th>round</th><th class="l">types in the master<br><span class="sm">patches picked in years 1 2 3</span></th><th>‖<var class="hat">π̂</var> − <var>η̄</var>‖²</th><th class="l">best type for<br><var>r</var> = <var class="hat">π̂</var> − <var>η̄</var></th><th><var>r</var><sup>⊤</sup><var>a</var></th><th><var>r</var><sup>⊤</sup><var>η̄</var></th><th>gain</th><th>IP optimum</th><th>lower bound<br><span class="sm">(§8)</span></th></tr></thead><tbody><tr><td>1</td><td class="l mono">none</td><td>1.0800</td><td class="l">(<var>x</var><sub>2|1</sub>, <var>x</var><sub>2|2</sub>, <var>x</var><sub>3|3</sub>)</td><td>1.3000</td><td>0.0000</td><td>1.3000</td><td>1.3000</td><td>&lt; 0</td></tr><tr><td>2</td><td class="l mono">(223)</td><td>0.5167</td><td class="l">(<var>x</var><sub>1|1</sub>, <var>x</var><sub>1|2</sub>, <var>x</var><sub>1|3</sub>)</td><td>0.9000</td><td>0.0000</td><td>0.9000</td><td>0.9000</td><td>&lt; 0</td></tr><tr><td>3</td><td class="l mono">(223) (111)</td><td>0.2467</td><td class="l">(<var>x</var><sub>3|1</sub>, <var>x</var><sub>2|2</sub>, <var>x</var><sub>2|3</sub>)</td><td>0.5667</td><td>0.0000</td><td>0.5667</td><td>0.5667</td><td>&lt; 0</td></tr><tr><td>4</td><td class="l mono">(223) (111) (322)</td><td>0.1263</td><td class="l">(<var>x</var><sub>2|1</sub>, <var>x</var><sub>3|2</sub>, <var>x</var><sub>3|3</sub>)</td><td>0.3750</td><td>0.0000</td><td>0.3750</td><td>0.3750</td><td>&lt; 0</td></tr><tr><td>5</td><td class="l mono">(223) (111) (322) (233)</td><td>0.0325</td><td class="l">(<var>x</var><sub>2|1</sub>, <var>x</var><sub>2|2</sub>, <var>x</var><sub>2|3</sub>)</td><td>0.0500</td><td>0.0000</td><td>0.0500</td><td>0.0500</td><td>&lt; 0</td></tr><tr><td>6</td><td class="l mono">(223) (111) (322) (233) (222)</td><td>0.0300</td><td class="l">no type improves: stop</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>0.0300</td></tr></tbody></table>
+<p class="cap">Round 1 starts from an empty master (<var>η̄</var> = 0, so <var>r</var> = <var class="hat">π̂</var>). Each round adds the type found, if its gain <var>r</var><sup>⊤</sup><var>a</var> − <var>r</var><sup>⊤</sup><var>η̄</var> is positive. After five types no type improves, and the distance is 0.03, as in §6. "IP optimum" solves SCD's integer program with the same weights. In round 2 two types tie at 0.9, and the IP returned the other one. With a cone master <var>r</var><sup>⊤</sup><var>η̄</var> = 0 in every round (the residual of a projection onto a cone is orthogonal to the projection), so the gain is <var>r</var><sup>⊤</sup><var>a</var> itself. The last column is the certified lower bound of §8, which closes at the optimum.</p>
+</div>
+
+<p><strong>What else SCD do.</strong></p>
+<ul>
+<li><strong>Heuristic pricing first</strong> (their Algorithm 3 and Appendix B). Best insertion builds a ranking of the years by inserting them one at a time where the value is largest, and picks in each year the best patch whose 1s all point to years ranked above. They run 10 random insertion orders per round and solve the IP only when the heuristic finds no improving type.</li>
+<li><strong>Tightening without all types</strong> (§3.2, Lemmas 1–2). Impose the lower bound only on a set <var>R</var><sup><var>τ</var></sup> of 1,000 rational types. Equivalently, solve the untightened problem for the shifted target <var class="hat">π̂</var> − (<var>τ</var><sub><var>N</var></sub>/|<var>R</var><sup><var>τ</var></sup>|) Σ<sub><var>r</var>∈<var>R</var><sup><var>τ</var></sup></sub> <var>a</var><sub><var>r</var></sub>. <var>R</var><sup><var>τ</var></sup> is drawn semi-randomly (Appendix C): pick a random patch in each year, then repair each strongly connected component of the revealed-preference graph by moving one year to a nearby patch.</li>
+<li><strong>Bootstrap shortcuts.</strong> The column set carries over from draw to draw, and a draw stops as soon as the master's objective, an upper bound, is below <var>J</var><sub><var>N</var></sub>, because the draw is then decided.</li>
+<li><strong>Implementation.</strong> C++ with CPLEX 12.8 for both the QP master and the IP, on a quad-core 2.6 GHz machine with 16 GB of RAM; a Matlab version plugs into the KS replication code.</li>
+</ul>
+
+<div class="tblwrap">
+<table>
+<thead>
+<tr><th class="l" rowspan="2">years <var>J</var></th><th class="c" colspan="3">Exact pricing</th><th class="c" colspan="3">Heuristic, no bounds</th><th class="c" colspan="3">Heuristic + upper bounds</th></tr>
+<tr><th>min</th><th>avg</th><th>max</th><th>min</th><th>avg</th><th>max</th><th>min</th><th>avg</th><th>max</th></tr>
+</thead>
+<tbody>
+<tr><td class="l">7</td><td>3</td><td>10</td><td>22</td><td>3</td><td>9</td><td>18</td><td>3</td><td>7</td><td>14</td></tr>
+<tr><td class="l">10</td><td>6</td><td>73</td><td>332</td><td>6</td><td>33</td><td>107</td><td>6</td><td>22</td><td>57</td></tr>
+<tr><td class="l">15</td><td>240</td><td>2,142</td><td>10,482</td><td>94</td><td>461</td><td>1,600</td><td>95</td><td>311</td><td>998</td></tr>
+<tr><td class="l">20</td><td></td><td></td><td></td><td></td><td></td><td></td><td>1,170</td><td>5,964</td><td>13,544</td></tr>
+<tr><td class="l">25</td><td></td><td></td><td></td><td></td><td></td><td></td><td>58,225</td><td>58,225</td><td>58,225</td></tr>
+</tbody>
+</table>
+<p class="cap">SCD Table II, three goods: the seconds they report for one test (<var>J</var><sub><var>N</var></sub> and its bootstrap critical value with 1,000 draws), over all blocks of consecutive years; their code times the bootstrap loop (<code>QP_CG_Bootstrap</code>). From their Appendix D, with heuristics and bounds: four goods take up to 8,582 s and five goods up to 16,807 s at <var>J</var> = 15. This was the benchmark: the <a href="speedup.html">Speed-ups</a> page runs SCD's method and ours on one machine and the same 100 draws (<var>J</var> = 25, three goods).</p>
+</div>
+
+<details>
+<summary>What is in BSmeulders/RandomUtilitywithCG</summary>
+<div class="kv" style="margin-top:10px">
+<dt>Matlab</dt><dd><code>RUMCG_00_Main.m</code> is the driver (block length 7, 3 goods, 1,000 tightening types, 1,000 bootstrap draws, the endogenous series estimator). <code>RUMCG_31_genX.m</code> builds the patches by LP branching. <code>RUMCG_PatternSet.m</code> draws the tightening set with Tarjan's strongly-connected-component repair. <code>RUMCG_54_BasisTeststat.m</code> is the CG loop: a <code>cplexqp</code> master, then the heuristic, then the <code>cplexbilp</code> IP. <code>RUMCG_55_PriceHeurBI.m</code> is best insertion, and <code>RUMCG_71_EndogenousStatistic.m</code> is KS's endogenous-expenditure statistic with CG.</dd>
+<dt>C++</dt><dd><code>Solver.cpp</code> (<code>QP_CG_Untightened</code>, <code>QP_CG_Bootstrap</code>, <code>IP_Model2/3</code>, <code>Best_Insertion_Heur</code>), <code>RUM_Computation_Source.cpp</code> (input reading, and <code>Create_Patches</code> by recursive LPs), <code>SCC.cpp</code> and <code>Endogenous.cpp</code> (household bits, then the series estimate of <var class="hat">π̂</var>).</dd>
+<dt>Data</dt><dd><code>input/</code>: the price files and household files of §5 for 3, 4 and 5 goods, plus the DKSQ variants for a second dataset.</dd>
+</div>
+</details>
+</section>
+
+<!-- ============================================================ 8 -->
+<section id="flow">
+<h2><span class="num">8</span>The flow graph</h2>
+<p class="sub">A rational type is a ranking of the years plus one admissible patch per year. Building the ranking one year at a time gives a graph whose paths are exactly the rational types: Theorem 2 of the note.</p>
+
+<h3>Construction</h3>
+<p>Walk down a ranking from the best-off year and place one year at a time. When year <var>j</var> is placed, the years already placed are exactly the years ranked above it, so its pick may have 1s only for those years. Let <var>S</var> be the set of years already placed. A patch <var>x</var><sub><var>i</var>|<var>j</var></sub> of a year not yet placed is <strong>admissible at <var>S</var></strong> when all its 1s are in <var>S</var>, that is, <var>L</var><sub><var>i</var>|<var>j</var></sub> ⊆ <var>S</var>. The note says the same thing geometrically: the patch lies above every budget not yet placed.</p>
+<ul>
+<li><strong>Nodes</strong> are the subsets <var>S</var> of years, from the source ∅ to the sink {1, …, <var>J</var>}.</li>
+<li><strong>Arcs</strong> go from <var>S</var> to <var>S</var> ∪ {<var>j</var>}, one for each admissible patch <var>x</var><sub><var>i</var>|<var>j</var></sub>, labelled with it. Parallel arcs between the same two nodes are different patch picks.</li>
+</ul>
+<p>On the example, node by node:</p>
+<div class="tblwrap">
+<table><thead><tr><th class="l">node <var>S</var><br><span class="sm">years placed</span></th><th class="l">years left</th><th class="l">admissible patches: one arc each<br><span class="sm">all 1-bits in <var>S</var></span></th><th class="l">not admissible<br><span class="sm">a 1-bit outside <var>S</var></span></th><th>arcs</th></tr></thead><tbody><tr><td class="l">∅</td><td class="l">1, 2, 3</td><td class="l cw"><span class="b1"><var>x</var><sub>1|1</sub></span><span class="sm">&nbsp;needs&nbsp;∅</span>, <span class="b2"><var>x</var><sub>2|2</sub></span><span class="sm">&nbsp;needs&nbsp;∅</span>, <span class="b3"><var>x</var><sub>3|3</sub></span><span class="sm">&nbsp;needs&nbsp;∅</span></td><td class="l cw"><span class="b1"><var>x</var><sub>2|1</sub></span><span class="sm">&nbsp;needs&nbsp;{2}</span>, <span class="b1"><var>x</var><sub>3|1</sub></span><span class="sm">&nbsp;needs&nbsp;{2,3}</span>, <span class="b2"><var>x</var><sub>1|2</sub></span><span class="sm">&nbsp;needs&nbsp;{1}</span>, <span class="b2"><var>x</var><sub>3|2</sub></span><span class="sm">&nbsp;needs&nbsp;{3}</span>, <span class="b3"><var>x</var><sub>1|3</sub></span><span class="sm">&nbsp;needs&nbsp;{1,2}</span>, <span class="b3"><var>x</var><sub>2|3</sub></span><span class="sm">&nbsp;needs&nbsp;{2}</span></td><td>3</td></tr><tr><td class="l">{1}</td><td class="l">2, 3</td><td class="l cw"><span class="b2"><var>x</var><sub>1|2</sub></span><span class="sm">&nbsp;needs&nbsp;{1}</span>, <span class="b2"><var>x</var><sub>2|2</sub></span><span class="sm">&nbsp;needs&nbsp;∅</span>, <span class="b3"><var>x</var><sub>3|3</sub></span><span class="sm">&nbsp;needs&nbsp;∅</span></td><td class="l cw"><span class="b2"><var>x</var><sub>3|2</sub></span><span class="sm">&nbsp;needs&nbsp;{3}</span>, <span class="b3"><var>x</var><sub>1|3</sub></span><span class="sm">&nbsp;needs&nbsp;{1,2}</span>, <span class="b3"><var>x</var><sub>2|3</sub></span><span class="sm">&nbsp;needs&nbsp;{2}</span></td><td>3</td></tr><tr><td class="l">{2}</td><td class="l">1, 3</td><td class="l cw"><span class="b1"><var>x</var><sub>1|1</sub></span><span class="sm">&nbsp;needs&nbsp;∅</span>, <span class="b1"><var>x</var><sub>2|1</sub></span><span class="sm">&nbsp;needs&nbsp;{2}</span>, <span class="b3"><var>x</var><sub>2|3</sub></span><span class="sm">&nbsp;needs&nbsp;{2}</span>, <span class="b3"><var>x</var><sub>3|3</sub></span><span class="sm">&nbsp;needs&nbsp;∅</span></td><td class="l cw"><span class="b1"><var>x</var><sub>3|1</sub></span><span class="sm">&nbsp;needs&nbsp;{2,3}</span>, <span class="b3"><var>x</var><sub>1|3</sub></span><span class="sm">&nbsp;needs&nbsp;{1,2}</span></td><td>4</td></tr><tr><td class="l">{3}</td><td class="l">1, 2</td><td class="l cw"><span class="b1"><var>x</var><sub>1|1</sub></span><span class="sm">&nbsp;needs&nbsp;∅</span>, <span class="b2"><var>x</var><sub>2|2</sub></span><span class="sm">&nbsp;needs&nbsp;∅</span>, <span class="b2"><var>x</var><sub>3|2</sub></span><span class="sm">&nbsp;needs&nbsp;{3}</span></td><td class="l cw"><span class="b1"><var>x</var><sub>2|1</sub></span><span class="sm">&nbsp;needs&nbsp;{2}</span>, <span class="b1"><var>x</var><sub>3|1</sub></span><span class="sm">&nbsp;needs&nbsp;{2,3}</span>, <span class="b2"><var>x</var><sub>1|2</sub></span><span class="sm">&nbsp;needs&nbsp;{1}</span></td><td>3</td></tr><tr><td class="l">{1,2}</td><td class="l">3</td><td class="l cw"><span class="b3"><var>x</var><sub>1|3</sub></span><span class="sm">&nbsp;needs&nbsp;{1,2}</span>, <span class="b3"><var>x</var><sub>2|3</sub></span><span class="sm">&nbsp;needs&nbsp;{2}</span>, <span class="b3"><var>x</var><sub>3|3</sub></span><span class="sm">&nbsp;needs&nbsp;∅</span></td><td class="l cw">–</td><td>3</td></tr><tr><td class="l">{1,3}</td><td class="l">2</td><td class="l cw"><span class="b2"><var>x</var><sub>1|2</sub></span><span class="sm">&nbsp;needs&nbsp;{1}</span>, <span class="b2"><var>x</var><sub>2|2</sub></span><span class="sm">&nbsp;needs&nbsp;∅</span>, <span class="b2"><var>x</var><sub>3|2</sub></span><span class="sm">&nbsp;needs&nbsp;{3}</span></td><td class="l cw">–</td><td>3</td></tr><tr><td class="l">{2,3}</td><td class="l">1</td><td class="l cw"><span class="b1"><var>x</var><sub>1|1</sub></span><span class="sm">&nbsp;needs&nbsp;∅</span>, <span class="b1"><var>x</var><sub>2|1</sub></span><span class="sm">&nbsp;needs&nbsp;{2}</span>, <span class="b1"><var>x</var><sub>3|1</sub></span><span class="sm">&nbsp;needs&nbsp;{2,3}</span></td><td class="l cw">–</td><td>3</td></tr><tr><td class="l">{1,2,3}</td><td class="l" colspan="3">every year is placed: the sink</td><td>–</td></tr></tbody></table><p class="cap">"needs" is the patch's below-set: the years where it was affordable. Total: 22 arcs.</p>
+</div>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 790 420" role="img" aria-label="The multi-arc graph of the example: 8 nodes, 22 arcs, with the longest path of the first pricing round highlighted.">
+<defs>
+<marker id="ar-b1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="f-b1"/></marker>
+<marker id="ar-b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="f-b2"/></marker>
+<marker id="ar-b3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="f-b3"/></marker>
+<marker id="ar-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="f-acc"/></marker>
+</defs>
+<text class="layer" x="70" y="404" text-anchor="middle">0 years placed</text>
+<text class="layer" x="290" y="404" text-anchor="middle">1 year placed</text>
+<text class="layer" x="510" y="404" text-anchor="middle">2 years placed</text>
+<text class="layer" x="720" y="404" text-anchor="middle">3 years placed</text>
+<path class="arc s-b1" d="M94.0,195.8 Q179.3,145.4 264.6,95.0" marker-end="url(#ar-b1)"/>
+<path class="arc s-b2" d="M94.0,210.0 Q176.0,210.0 258.0,210.0" marker-end="url(#ar-b2)"/>
+<path class="arc s-b3" d="M94.0,224.2 Q179.3,274.6 264.6,325.0" marker-end="url(#ar-b3)"/>
+<path class="arc s-b2" d="M320.0,80.0 Q395.0,62.9 470.0,80.0" marker-end="url(#ar-b2)"/>
+<path class="arc s-b2" d="M320.0,80.0 Q395.0,97.1 470.0,80.0" marker-end="url(#ar-b2)"/>
+<path class="arc s-b3" d="M315.4,95.0 Q400.0,145.0 484.6,195.0" marker-end="url(#ar-b3)"/>
+<path class="arc s-b1" d="M315.4,195.0 Q391.3,130.3 484.6,95.0" marker-end="url(#ar-b1)"/>
+<path class="arc s-b1" d="M315.4,195.0 Q408.7,159.7 484.6,95.0" marker-end="url(#ar-b1)"/>
+<path class="arc s-b3" d="M315.4,225.0 Q408.7,260.3 484.6,325.0" marker-end="url(#ar-b3)"/>
+<path class="arc s-b3" d="M315.4,225.0 Q391.3,289.7 484.6,325.0" marker-end="url(#ar-b3)"/>
+<path class="arc s-b3" d="M534.2,95.0 Q631.0,119.2 695.8,195.0" marker-end="url(#ar-b3)"/>
+<path class="arc s-b3" d="M534.2,95.0 Q615.0,145.0 695.8,195.0" marker-end="url(#ar-b3)"/>
+<path class="arc s-b3" d="M534.2,95.0 Q599.0,170.8 695.8,195.0" marker-end="url(#ar-b3)"/>
+<path class="arc s-b1" d="M315.4,325.0 Q400.0,275.0 484.6,225.0" marker-end="url(#ar-b1)"/>
+<path class="arc s-b2" d="M320.0,340.0 Q395.0,322.9 470.0,340.0" marker-end="url(#ar-b2)"/>
+<path class="arc s-b2" d="M320.0,340.0 Q395.0,357.1 470.0,340.0" marker-end="url(#ar-b2)"/>
+<path class="arc s-b2" d="M548.0,210.0 Q609.0,179.6 670.0,210.0" marker-end="url(#ar-b2)"/>
+<path class="arc s-b2" d="M548.0,210.0 Q609.0,210.0 670.0,210.0" marker-end="url(#ar-b2)"/>
+<path class="arc s-b2" d="M548.0,210.0 Q609.0,240.4 670.0,210.0" marker-end="url(#ar-b2)"/>
+<path class="arc s-b1" d="M534.2,325.0 Q599.0,249.2 695.8,225.0" marker-end="url(#ar-b1)"/>
+<path class="arc s-b1" d="M534.2,325.0 Q615.0,275.0 695.8,225.0" marker-end="url(#ar-b1)"/>
+<path class="arc s-b1" d="M534.2,325.0 Q631.0,300.8 695.8,225.0" marker-end="url(#ar-b1)"/>
+<text class="lbl halo f-b1" x="172.2" y="137.4" text-anchor="middle" font-size="13"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10">1|1</tspan><tspan dy="-4"></tspan></text>
+<text class="lbl halo f-b2" x="176.0" y="200.0" text-anchor="middle" font-size="13"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10">2|2</tspan><tspan dy="-4"></tspan></text>
+<path class="arc-hi" d="M94.0,224.2 Q179.3,274.6 264.6,325.0" marker-end="url(#ar-acc)"/>
+<text class="lbl halo f-b3" x="172.2" y="290.6" text-anchor="middle" font-size="13"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10">3|3</tspan><tspan dy="-4"></tspan></text>
+<text class="lbl halo f-b2" x="395.0" y="62.0" text-anchor="middle" font-size="13"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10">1|2</tspan><tspan dy="-4"></tspan><tspan font-style="italic" dx="7">x</tspan><tspan dy="4" font-size="10">2|2</tspan><tspan dy="-4"></tspan></text>
+<text class="lbl halo f-b3" x="359.7" y="108.9" text-anchor="middle" font-size="13"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10">3|3</tspan><tspan dy="-4"></tspan></text>
+<text class="lbl halo f-b1" x="367.2" y="193.9" text-anchor="middle" font-size="13"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10">1|1</tspan><tspan dy="-4"></tspan><tspan font-style="italic" dx="7">x</tspan><tspan dy="4" font-size="10">2|1</tspan><tspan dy="-4"></tspan></text>
+<text class="lbl halo f-b3" x="367.2" y="234.1" text-anchor="middle" font-size="13"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10">2|3</tspan><tspan dy="-4"></tspan><tspan font-style="italic" dx="7">x</tspan><tspan dy="4" font-size="10">3|3</tspan><tspan dy="-4"></tspan></text>
+<text class="lbl halo f-b3" x="604.8" y="93.3" text-anchor="middle" font-size="13"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10">1|3</tspan><tspan dy="-4"></tspan><tspan font-style="italic" dx="7">x</tspan><tspan dy="4" font-size="10">2|3</tspan><tspan dy="-4"></tspan><tspan font-style="italic" dx="7">x</tspan><tspan dy="4" font-size="10">3|3</tspan><tspan dy="-4"></tspan></text>
+<text class="lbl halo f-b1" x="359.7" y="319.1" text-anchor="middle" font-size="13"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10">1|1</tspan><tspan dy="-4"></tspan></text>
+<path class="arc-hi" d="M320.0,340.0 Q395.0,322.9 470.0,340.0" marker-end="url(#ar-acc)"/>
+<text class="lbl halo f-b2" x="395.0" y="366.0" text-anchor="middle" font-size="13"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10">2|2</tspan><tspan dy="-4"></tspan><tspan font-style="italic" dx="7">x</tspan><tspan dy="4" font-size="10">3|2</tspan><tspan dy="-4"></tspan></text>
+<text class="lbl halo f-b2" x="570.0" y="248.0" text-anchor="middle" font-size="13"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10">1|2</tspan><tspan dy="-4"></tspan><tspan font-style="italic" dx="7">x</tspan><tspan dy="4" font-size="10">2|2</tspan><tspan dy="-4"></tspan><tspan font-style="italic" dx="7">x</tspan><tspan dy="4" font-size="10">3|2</tspan><tspan dy="-4"></tspan></text>
+<path class="arc-hi" d="M534.2,325.0 Q615.0,275.0 695.8,225.0" marker-end="url(#ar-acc)"/>
+<text class="lbl halo f-b1" x="637.1" y="314.7" text-anchor="middle" font-size="13"><tspan font-style="italic">x</tspan><tspan dy="4" font-size="10">1|1</tspan><tspan dy="-4"></tspan><tspan font-style="italic" dx="7">x</tspan><tspan dy="4" font-size="10">2|1</tspan><tspan dy="-4"></tspan><tspan font-style="italic" dx="7">x</tspan><tspan dy="4" font-size="10">3|1</tspan><tspan dy="-4"></tspan></text>
+<rect class="node" x="48" y="195" width="44" height="30" rx="6"/><text class="node-t" x="70" y="215" text-anchor="middle">∅</text>
+<rect class="node" x="262" y="65" width="56" height="30" rx="6"/><text class="node-t" x="290" y="85" text-anchor="middle">{1}</text>
+<rect class="node" x="262" y="195" width="56" height="30" rx="6"/><text class="node-t" x="290" y="215" text-anchor="middle">{2}</text>
+<rect class="node" x="262" y="325" width="56" height="30" rx="6"/><text class="node-t" x="290" y="345" text-anchor="middle">{3}</text>
+<rect class="node" x="474" y="65" width="72" height="30" rx="6"/><text class="node-t" x="510" y="85" text-anchor="middle">{1,2}</text>
+<rect class="node" x="474" y="195" width="72" height="30" rx="6"/><text class="node-t" x="510" y="215" text-anchor="middle">{1,3}</text>
+<rect class="node" x="474" y="325" width="72" height="30" rx="6"/><text class="node-t" x="510" y="345" text-anchor="middle">{2,3}</text>
+<rect class="node" x="674" y="195" width="92" height="30" rx="6"/><text class="node-t" x="720" y="215" text-anchor="middle">{1,2,3}</text>
+</svg>
+</div>
+<figcaption><b>Figure 6.</b> The multi-arc graph of the example: 8 nodes and 22 arcs, as in the note's figure. The arc colour gives the year placed and the label gives the patch picked; parallel arcs are different patches. Highlighted: the longest path of pricing round 1 (weights <var>r</var> = <var class="hat">π̂</var>), which picks <var>x</var><sub>3|3</sub>, then <var>x</var><sub>2|2</sub>, then <var>x</var><sub>2|1</sub>, for a total weight of 1.3.</figcaption>
+</figure>
+
+<h3>Paths are rational types</h3>
+<p>A path from ∅ to the sink places every year once and picks an admissible patch each time, so it is a rational type together with one ranking it fits. Conversely, every rational type, with every ranking it fits, is one path. The example has 30 paths for its 14 rational types: the small numbers in Figure 4. For example, (<var>x</var><sub>2|1</sub>, <var>x</var><sub>2|2</sub>, <var>x</var><sub>1|3</sub>) has one path, because <var>x</var><sub>2|1</sub> needs year 2 placed before year 1 and <var>x</var><sub>1|3</sub> needs years 1 and 2 placed before year 3. (<var>x</var><sub>1|1</sub>, <var>x</var><sub>2|2</sub>, <var>x</var><sub>3|3</sub>) has 6, one per ranking, because no pick has a 1. On all 19 seven-year FES blocks, the number of paths equals the sum over rational types of the number of rankings each fits <span class="chip">ours</span>.</p>
+
+<h3>Flows are population mixes</h3>
+<p>Send each type's population share along one of its paths. The flow on the arcs labelled <var>x</var><sub><var>i</var>|<var>j</var></sub> then adds up to the share of the population that picks <var>x</var><sub><var>i</var>|<var>j</var></sub>. With the mix of §6:</p>
+<ul class="paths"><li><b>0.30</b> along ∅ <span class="via">–<var>x</var><sub>1|1</sub>→</span> {1} <span class="via">–<var>x</var><sub>1|2</sub>→</span> {1,2} <span class="via">–<var>x</var><sub>2|3</sub>→</span> {1,2,3}</li><li><b>0.30</b> along ∅ <span class="via">–<var>x</var><sub>2|2</sub>→</span> {2} <span class="via">–<var>x</var><sub>2|1</sub>→</span> {1,2} <span class="via">–<var>x</var><sub>1|3</sub>→</span> {1,2,3}</li><li><b>0.15</b> along ∅ <span class="via">–<var>x</var><sub>2|2</sub>→</span> {2} <span class="via">–<var>x</var><sub>2|1</sub>→</span> {1,2} <span class="via">–<var>x</var><sub>3|3</sub>→</span> {1,2,3} <span class="sm">(one of its 3 rankings; any would do)</span></li><li><b>0.25</b> along ∅ <span class="via">–<var>x</var><sub>3|3</sub>→</span> {3} <span class="via">–<var>x</var><sub>3|2</sub>→</span> {2,3} <span class="via">–<var>x</var><sub>3|1</sub>→</span> {1,2,3}</li></ul><div class="tblwrap"><table><thead><tr><th class="l">label</th><th class="l">flow on the arcs with this label</th><th>total</th><th><var class="hat">η̂</var></th></tr></thead><tbody><tr><td class="l"><span class="b1"><var>x</var><sub>1|1</sub></span></td><td class="l">0.30 on ∅ → {1}</td><td>0.30</td><td>0.30</td></tr><tr><td class="l"><span class="b1"><var>x</var><sub>2|1</sub></span></td><td class="l">0.45 on {2} → {1,2}</td><td>0.45</td><td>0.45</td></tr><tr><td class="l"><span class="b1"><var>x</var><sub>3|1</sub></span></td><td class="l">0.25 on {2,3} → {1,2,3}</td><td>0.25</td><td>0.25</td></tr><tr><td class="l"><span class="b2"><var>x</var><sub>1|2</sub></span></td><td class="l">0.30 on {1} → {1,2}</td><td>0.30</td><td>0.30</td></tr><tr><td class="l"><span class="b2"><var>x</var><sub>2|2</sub></span></td><td class="l">0.45 on ∅ → {2}</td><td>0.45</td><td>0.45</td></tr><tr><td class="l"><span class="b2"><var>x</var><sub>3|2</sub></span></td><td class="l">0.25 on {3} → {2,3}</td><td>0.25</td><td>0.25</td></tr><tr><td class="l"><span class="b3"><var>x</var><sub>1|3</sub></span></td><td class="l">0.30 on {1,2} → {1,2,3}</td><td>0.30</td><td>0.30</td></tr><tr><td class="l"><span class="b3"><var>x</var><sub>2|3</sub></span></td><td class="l">0.30 on {1,2} → {1,2,3}</td><td>0.30</td><td>0.30</td></tr><tr><td class="l"><span class="b3"><var>x</var><sub>3|3</sub></span></td><td class="l">0.25 on ∅ → {3} + 0.15 on {1,2} → {1,2,3}</td><td>0.40</td><td>0.40</td></tr></tbody></table><p class="cap">One unit leaves ∅ and one unit enters {1,2,3}; every other node passes on what it receives.</p></div>
+<p>This is Theorem 2 of the note: 𝒫<sup>KS</sup> = { <var>L</var><sub>𝒢</sub><var>f</var> : <var>f</var> a unit flow from ∅ to the sink }, where (<var>L</var><sub>𝒢</sub><var>f</var>)<sub><var>i</var>|<var>j</var></sub> is the total flow on the arcs labelled <var>x</var><sub><var>i</var>|<var>j</var></sub>. So the projection can be computed over flows, without listing types. The unit flow gives the simplex version; KS's cone version leaves the total flow free (box in §6).</p>
+
+<h3>Pricing is a longest path</h3>
+<p>Give the arc labelled <var>x</var><sub><var>i</var>|<var>j</var></sub> the weight <var>r</var><sub><var>i</var>|<var>j</var></sub>. The total weight of a path is then <var>r</var><sup>⊤</sup><var>a</var> of its type, so SCD's pricing problem, the best type for the current residual, is the longest path from ∅ to the sink. The graph has no cycles and is layered by |<var>S</var>|, so one sweep in order of |<var>S</var>| solves it:</p>
+<div class="dm"><var>V</var>(∅) = 0,&nbsp;&nbsp; <var>V</var>(<var>T</var>) = max<sub><var>j</var> ∈ <var>T</var></sub> [ <var>V</var>(<var>T</var> ∖ {<var>j</var>}) + max{ <var>r</var><sub><var>i</var>|<var>j</var></sub> : <var>L</var><sub><var>i</var>|<var>j</var></sub> ⊆ <var>T</var> ∖ {<var>j</var>} } ].</div>
+<p>Round 1 on the example, with <var>r</var> = <var class="hat">π̂</var>:</p>
+<div class="tblwrap">
+<table><thead><tr><th class="l">node <var>T</var></th><th class="l">candidates: <var>V</var>(<var>T</var> minus one year) + the best admissible patch of that year</th><th><var>V</var>(<var>T</var>)</th></tr></thead><tbody><tr><td class="l">∅</td><td class="l">the source</td><td>0</td></tr><tr><td class="l">{1}</td><td class="l"><b><var>V</var>(∅) + <span class="b1"><var>x</var><sub>1|1</sub></span> = 0.0 + 0.2 = 0.2</b></td><td><b>0.2</b></td></tr><tr><td class="l">{2}</td><td class="l"><b><var>V</var>(∅) + <span class="b2"><var>x</var><sub>2|2</sub></span> = 0.0 + 0.4 = 0.4</b></td><td><b>0.4</b></td></tr><tr><td class="l">{3}</td><td class="l"><b><var>V</var>(∅) + <span class="b3"><var>x</var><sub>3|3</sub></span> = 0.0 + 0.4 = 0.4</b></td><td><b>0.4</b></td></tr><tr><td class="l">{1,2}</td><td class="l"><b><var>V</var>({2}) + <span class="b1"><var>x</var><sub>2|1</sub></span> = 0.4 + 0.5 = 0.9</b><br><var>V</var>({1}) + <span class="b2"><var>x</var><sub>1|2</sub></span> = 0.2 + 0.4 = 0.6</td><td><b>0.9</b></td></tr><tr><td class="l">{1,3}</td><td class="l"><b><var>V</var>({3}) + <span class="b1"><var>x</var><sub>1|1</sub></span> = 0.4 + 0.2 = 0.6</b><br><var>V</var>({1}) + <span class="b3"><var>x</var><sub>3|3</sub></span> = 0.2 + 0.4 = 0.6</td><td><b>0.6</b></td></tr><tr><td class="l">{2,3}</td><td class="l"><b><var>V</var>({3}) + <span class="b2"><var>x</var><sub>2|2</sub></span> = 0.4 + 0.4 = 0.8</b><br><var>V</var>({2}) + <span class="b3"><var>x</var><sub>3|3</sub></span> = 0.4 + 0.4 = 0.8</td><td><b>0.8</b></td></tr><tr><td class="l">{1,2,3}</td><td class="l"><b><var>V</var>({2,3}) + <span class="b1"><var>x</var><sub>2|1</sub></span> = 0.8 + 0.5 = 1.3</b><br><var>V</var>({1,3}) + <span class="b2"><var>x</var><sub>1|2</sub></span> = 0.6 + 0.4 = 1.0<br><var>V</var>({1,2}) + <span class="b3"><var>x</var><sub>3|3</sub></span> = 0.9 + 0.4 = 1.3</td><td><b>1.3</b></td></tr></tbody></table><p class="cap">Bold: the candidate kept. Following the kept candidates back from {1,2,3} gives the longest path: <span class="b3"><var>x</var><sub>3|3</sub></span> (place year 3, weight 0.4), then <span class="b2"><var>x</var><sub>2|2</sub></span> (place year 2, weight 0.4), then <span class="b1"><var>x</var><sub>2|1</sub></span> (place year 1, weight 0.5); total 1.3.</p>
+</div>
+<p>The sweep returns 1.3 and the type (<var>x</var><sub>2|1</sub>, <var>x</var><sub>2|2</sub>, <var>x</var><sub>3|3</sub>): the optimum of the integer program in §7. The same check on 1,476 pricing problems <span class="chip">ours</span>: the 6 rounds of the example, 200 random weight vectors on KS Example 3.2, and random weights on every 7-year (19 blocks × 50) and 10-year (16 × 20) FES block with three goods. The IP optimum and the longest path agree every time (largest difference 4e-15). This is the note's to-do item 2, on these instances. On the first 7-year block the IP has 78 binaries and 269 constraints, and on the first 10-year block 193 and 847; the sweep visits at most 2<sup>10</sup> nodes.</p>
+
+<h3>Flow-CG: the solver design</h3>
+<p>Column generation stays as in SCD; only the pricing changes. This is the Flow-CG design of the d-rum paper.</p>
+<ul>
+<li><strong>Columns</strong> are paths: a column is an <var>I</var>-vector with exactly <var>J</var> ones, and the solver stores each as its <var>J</var> patch rows, so <var>A</var> is never formed. In the master's Gram matrix <var>Q</var> = <var>A</var><sub><var>R̄</var></sub><sup>⊤</sup><var>A</var><sub><var>R̄</var></sub>, the entry <var>Q</var><sub><var>rs</var></sub> is the number of years in which types <var>r</var> and <var>s</var> pick the same patch, and <var>h</var> = <var>A</var><sub><var>R̄</var></sub><sup>⊤</sup><var class="hat">π̂</var>.</li>
+<li><strong>Master</strong>: min ‖<var class="hat">π̂</var> − <var>A</var><sub><var>R̄</var></sub><var>v</var>‖² over <var>v</var> ≥ 0 (KS's cone, by active-set NNLS), or over the simplex. As built, the solver has two masters: <code>simplex</code>, a primal active set with a ratio test (d-rum's rule, which drops the most negative weight with no ratio test, cycled on the full FES block); and <code>cone</code>, Lawson–Hanson. Each keeps a Cholesky factor of its working set (<a href="solver.html#masters">Solvers page</a>).</li>
+<li><strong>Pricing</strong>: the sweep above. It is exact, so it is also the exact version of SCD's best-insertion heuristic, which follows one ranking at a time.</li>
+<li><strong>Certificates.</strong> In the cone version every type has exactly <var>J</var> ones, so <var>u</var> = <var>r</var> − (<var>V</var>/<var>J</var>)·<b>1</b>, with <var>V</var> the longest-path value, satisfies <var>u</var><sup>⊤</sup><var>a</var> ≤ 0 for every type. Then dist² ≥ 2<var>u</var><sup>⊤</sup><var class="hat">π̂</var> − ‖<var>u</var>‖², a valid lower bound from every sweep that is tight at the optimum (the last column of the table in §7). The solver uses its best rescaling, dist ≥ max(0, <var>u</var><sup>⊤</sup><var class="hat">π̂</var>)/‖<var>u</var>‖ (with Ω, ‖<var>u</var>‖<sub>Ω⁻¹</sub>). In the simplex version d-rum's Frank–Wolfe bound applies: dist² ≥ ‖<var>r</var>‖² − 2(<var>V</var> − <var>r</var><sup>⊤</sup><var>η̄</var>) (<code>solver/flow_cg/engine.py</code>, <code>lower_bound</code>).</li>
+</ul>
+<p>Two more facts matter for the solver. Both are short arguments, and both hold in every example and FES block computed here.</p>
+<ul>
+<li><strong>No dead ends.</strong> From every node there is an outgoing arc. The outer envelope of the remaining budget sets is made of pieces of remaining budget planes, and a patch on such a piece lies above all the other remaining budgets. So pruning forward from ∅ is complete: every reachable node also reaches the sink.</li>
+<li><strong>Forced order.</strong> If ℬ<sub><var>j</var></sub> lies entirely below ℬ<sub>ℓ</sub>, every patch of year <var>j</var> has a 1 for year ℓ, so year ℓ is placed before year <var>j</var> on every path. Nested budgets cut the graph down.</li>
+</ul>
+
+<div class="tblwrap">
+<table>
+<thead><tr><th class="l"></th><th class="l">discrete choice (d-rum, Fiorini)</th><th class="l">budgets (SARP-RUM, the note)</th></tr></thead>
+<tbody>
+<tr><td class="l">node</td><td class="l">a set of alternatives</td><td class="l">the set of years already placed</td></tr>
+<tr><td class="l">arc</td><td class="l">take out one alternative, the next best</td><td class="l">place one year and pick one of its patches</td></tr>
+<tr><td class="l">parallel arcs</td><td class="l">none</td><td class="l">one per admissible patch (<var>L</var><sub><var>i</var>|<var>j</var></sub> ⊆ <var>S</var>)</td></tr>
+<tr><td class="l">arc weight in pricing</td><td class="l">the sum of <var>r</var> over the observed menus the arc decides</td><td class="l"><var>r</var><sub><var>i</var>|<var>j</var></sub> of the one patch on the arc</td></tr>
+<tr><td class="l">size</td><td class="l">2<sup><var>n</var></sup> nodes, <var>n</var>2<sup><var>n</var>−1</sup> arcs</td><td class="l">≤ 2<sup><var>J</var></sup> nodes, ≤ 2<sup><var>J</var>−1</sup><var>I</var> arcs, often tiny after pruning</td></tr>
+<tr><td class="l">what is sparse</td><td class="l">the observed menus</td><td class="l">patches per budget, crossing pairs, reachable nodes</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<!-- ============================================================ 9 -->
+<section id="scale">
+<h2><span class="num">9</span>Real instances: sparsity, fast construction, GPU sweeps</h2>
+<p class="sub">How large the graph of §8 gets on the FES data and on harder synthetic data, and how to build and sweep it without storing arcs.</p>
+
+<h3 id="sparsity">How sparse real instances are</h3>
+<p>"Sparse" here does not mean few observed menus, as in d-rum, since every year is observed. It means three things, all measured on the FES price files <span class="chip">ours</span>:</p>
+<ul>
+<li><strong>Few patches per budget.</strong> The bound is 2<sup><var>J</var>−1</sup> (64 at <var>J</var> = 7), but the FES budgets have about 4 to 7 patches each at <var>J</var> = 7, and 29 at <var>J</var> = 25 with three goods (72 at most).</li>
+<li><strong>Many budget pairs do not cross.</strong> Budgets move outward over time, so many are nested, one inside the other: those are the constant bits of §5. Only 55% of the 300 pairs cross at <var>J</var> = 25 with three goods.</li>
+<li><strong>A nested pair fixes an order</strong> (forced order, §8). Together with the patch conditions this removes almost all of the 2<sup><var>J</var></sup> subsets.</li>
+</ul>
+<p>First, a check that the patches are computed correctly: the recount reproduces KS exactly, with <var>I</var> and <var>T</var> equal in all 57 cells of Table 4 (<var>J</var> = 7; 3, 4 and 5 goods) and all 18 rows of Table 5 (<var>J</var> = 8). KS label the row for 1990–1997 "90-96".</p>
+<details>
+<summary>The block-by-block check against KS Tables 4 and 5</summary>
+<div class="tblwrap">
+<div class="two" style="padding:6px"><table><thead><tr><th class="l" rowspan="2">7-year block</th><th class="c" colspan="2">3 goods</th><th class="c" colspan="2">4 goods</th><th class="c" colspan="2">5 goods</th></tr><tr><th><var>I</var></th><th><var>T</var></th><th><var>I</var></th><th><var>T</var></th><th><var>I</var></th><th><var>T</var></th></tr></thead><tbody><tr><td class="l">75–81</td><td>36</td><td>6,409</td><td>52</td><td>39,957</td><td>55</td><td>53,816</td></tr><tr><td class="l">76–82</td><td>39</td><td>4,209</td><td>65</td><td>82,507</td><td>65</td><td>82,507</td></tr><tr><td class="l">77–83</td><td>41</td><td>7,137</td><td>65</td><td>100,728</td><td>68</td><td>133,746</td></tr><tr><td class="l">78–84</td><td>32</td><td>3,358</td><td>62</td><td>85,888</td><td>67</td><td>116,348</td></tr><tr><td class="l">79–85</td><td>35</td><td>5,628</td><td>71</td><td>202,686</td><td>79</td><td>313,440</td></tr><tr><td class="l">80–86</td><td>38</td><td>7,104</td><td>58</td><td>68,738</td><td>66</td><td>123,462</td></tr><tr><td class="l">81–87</td><td>26</td><td>713</td><td>42</td><td>9,621</td><td>52</td><td>28,089</td></tr><tr><td class="l">82–88</td><td>15</td><td>42</td><td>21</td><td>177</td><td>31</td><td>1,283</td></tr><tr><td class="l">83–89</td><td>13</td><td>14</td><td>15</td><td>31</td><td>15</td><td>31</td></tr><tr><td class="l">84–90</td><td>15</td><td>42</td><td>15</td><td>42</td><td>15</td><td>42</td></tr><tr><td class="l">85–91</td><td>15</td><td>63</td><td>19</td><td>195</td><td>21</td><td>331</td></tr><tr><td class="l">86–92</td><td>24</td><td>413</td><td>33</td><td>1,859</td><td>35</td><td>3,739</td></tr><tr><td class="l">87–93</td><td>45</td><td>17,880</td><td>57</td><td>52,316</td><td>70</td><td>153,388</td></tr><tr><td class="l">88–94</td><td>39</td><td>4,153</td><td>67</td><td>136,823</td><td>77</td><td>313,289</td></tr><tr><td class="l">89–95</td><td>26</td><td>840</td><td>69</td><td>134,323</td><td>78</td><td>336,467</td></tr><tr><td class="l">90–96</td><td>19</td><td>120</td><td>56</td><td>52,036</td><td>76</td><td>272,233</td></tr><tr><td class="l">91–97</td><td>17</td><td>84</td><td>40</td><td>7,379</td><td>50</td><td>19,000</td></tr><tr><td class="l">92–98</td><td>13</td><td>21</td><td>26</td><td>897</td><td>26</td><td>897</td></tr><tr><td class="l">93–99</td><td>9</td><td>3</td><td>15</td><td>63</td><td>15</td><td>63</td></tr></tbody></table><table><thead><tr><th class="l">8-year block</th><th><var>I</var></th><th><var>T</var></th></tr></thead><tbody><tr><td class="l">75–82</td><td>51</td><td>71,853</td></tr><tr><td class="l">76–83</td><td>64</td><td>114,550</td></tr><tr><td class="l">77–84</td><td>52</td><td>57,666</td></tr><tr><td class="l">78–85</td><td>49</td><td>76,746</td></tr><tr><td class="l">79–86</td><td>55</td><td>112,449</td></tr><tr><td class="l">80–87</td><td>41</td><td>13,206</td></tr><tr><td class="l">81–88</td><td>27</td><td>713</td></tr><tr><td class="l">82–89</td><td>16</td><td>42</td></tr><tr><td class="l">83–90</td><td>16</td><td>42</td></tr><tr><td class="l">84–91</td><td>20</td><td>294</td></tr><tr><td class="l">85–92</td><td>27</td><td>1,239</td></tr><tr><td class="l">86–93</td><td>46</td><td>17,880</td></tr><tr><td class="l">87–94</td><td>48</td><td>39,913</td></tr><tr><td class="l">88–95</td><td>42</td><td>12,459</td></tr><tr><td class="l">89–96</td><td>27</td><td>840</td></tr><tr><td class="l">90–97</td><td>24</td><td>441</td></tr><tr><td class="l">91–98</td><td>22</td><td>258</td></tr><tr><td class="l">92–99</td><td>14</td><td>21</td></tr></tbody></table></div><p class="cap">Our counts <span class="chip">ours</span>. Every cell equals KS Table 4 (57 of 57) and Table 5 (18 of 18).</p>
+</div>
+</details>
+
+<div class="tblwrap">
+<table><thead><tr><th class="l">goods</th><th><var>J</var></th><th>blocks</th><th>patches <var>I</var></th><th>per budget<br>mean / max</th><th>pairs<br>crossing</th><th>reachable<br>nodes</th><th>share of<br>2<sup><var>J</var></sup></th><th>arcs</th><th>checks<br>per sweep</th></tr></thead><tbody><tr><td class="l" rowspan="6">3</td><td>7</td><td>19</td><td>9–45</td><td>3.7 / 10</td><td>5–62%</td><td>31</td><td>24%</td><td>228</td><td>665</td></tr><tr><td>8</td><td>18</td><td>14–64</td><td>4.5 / 12</td><td>11–57%</td><td>45</td><td>18%</td><td>366</td><td>1,344</td></tr><tr><td>10</td><td>16</td><td>24–110</td><td>6.1 / 16</td><td>16–64%</td><td>81</td><td>7.9%</td><td>849</td><td>4,494</td></tr><tr><td>15</td><td>11</td><td>109–236</td><td>9.9 / 23</td><td>33–55%</td><td>151</td><td>0.46%</td><td>2,469</td><td>16,995</td></tr><tr><td>20</td><td>6</td><td>238–462</td><td>16.8 / 47</td><td>38–58%</td><td>428</td><td>0.041%</td><td>9,544</td><td>91,810</td></tr><tr><td>25</td><td>1</td><td>715–715</td><td>28.6 / 72</td><td>55–55%</td><td>686</td><td>0.002%</td><td>21,281</td><td>223,368</td></tr><tr><td class="l" rowspan="4">4</td><td>7</td><td>19</td><td>15–71</td><td>6.4 / 14</td><td>19–90%</td><td>45</td><td>35%</td><td>422</td><td>1,447</td></tr><tr><td>8</td><td>18</td><td>18–113</td><td>8.2 / 21</td><td>18–89%</td><td>69</td><td>27%</td><td>901</td><td>3,661</td></tr><tr><td>10</td><td>16</td><td>34–234</td><td>12.2 / 32</td><td>27–84%</td><td>134</td><td>13%</td><td>2,626</td><td>14,305</td></tr><tr><td>15</td><td>11</td><td>210–515</td><td>19.0 / 50</td><td>54–69%</td><td>285</td><td>0.87%</td><td>9,356</td><td>69,571</td></tr><tr><td class="l" rowspan="4">5</td><td>7</td><td>19</td><td>15–79</td><td>7.2 / 15</td><td>19–90%</td><td>47</td><td>37%</td><td>480</td><td>1,725</td></tr><tr><td>8</td><td>18</td><td>18–133</td><td>9.4 / 21</td><td>18–93%</td><td>70</td><td>27%</td><td>1,031</td><td>4,111</td></tr><tr><td>10</td><td>16</td><td>50–261</td><td>14.5 / 34</td><td>38–87%</td><td>145</td><td>14%</td><td>3,218</td><td>17,350</td></tr><tr><td>15</td><td>11</td><td>320–661</td><td>26.8 / 71</td><td>65–76%</td><td>346</td><td>1.1%</td><td>14,165</td><td>106,224</td></tr></tbody></table>
+<p class="cap">All blocks of consecutive years in 1975–1999. A node is reachable if some path from ∅ gets to it, and only reachable nodes and their arcs are kept. "Checks per sweep" counts the below-set tests in one pricing sweep over the pruned graph: the sum over reachable <var>S</var> and years <var>j</var> ∉ <var>S</var> of <var>I</var><sub><var>j</var></sub>. Every row's numbers are the maximum over its blocks.</p>
+</div>
+
+<div class="box find">
+<p class="label">The finding that shapes the solver</p>
+<p>On the real data the multi-arc graph is tiny after pruning. At <var>J</var> = 25 with three goods it keeps 686 of the 33,554,432 subsets and 21,281 arcs, yet it encodes about 10<sup>32.8</sup> paths. One pricing sweep is a quarter of a million mask tests. So the 16-hour SCD benchmark at <var>J</var> = 25 is not limited by the size of the pricing problem: an exact longest path on a 21,281-arc DAG takes microseconds. The rational types are astronomically many, but the graph that encodes them is small.</p>
+</div>
+
+<p>That does not hold for every geometry. Two synthetic designs with three goods show the other regime <span class="chip">ours</span>. In <em>jittered</em> budgets, random relative prices pass through random points near one bundle, so almost every pair crosses. In <em>compensated</em> budgets the spending keeps every budget tangent to one Cobb–Douglas indifference surface. Then every budget touches the outer envelope after any removal, every subset of years is reachable, and the full lattice is needed:</p>
+<div class="tblwrap">
+<table><thead><tr><th class="l">design</th><th>budgets <var>J</var></th><th>pairs crossing</th><th>patches <var>I</var></th><th>per budget</th><th>reachable nodes</th><th>share of 2<sup><var>J</var></sup></th><th>arcs</th><th>checks per sweep</th></tr></thead><tbody><tr><td class="l">jitter</td><td>10</td><td>43/45</td><td>312</td><td>23–38</td><td>247</td><td>24%</td><td>6,203</td><td>35,449</td></tr><tr><td class="l">jitter</td><td>15</td><td>104/105</td><td>1,405</td><td>85–100</td><td>2,559</td><td>7.8%</td><td>145,465</td><td>1,591,603</td></tr><tr><td class="l">jitter</td><td>20</td><td>187/190</td><td>2,950</td><td>109–166</td><td>23,081</td><td>2.2%</td><td>1,979,704</td><td>32,285,731</td></tr><tr><td class="l">jitter</td><td>25</td><td>284/300</td><td>4,601</td><td>97–238</td><td>100,795</td><td>0.3%</td><td>9,323,482</td><td>249,426,231</td></tr><tr><td class="l">compensated</td><td>10</td><td>45/45</td><td>406</td><td>34–44</td><td>1,024</td><td>100%</td><td>32,074</td><td>207,872</td></tr><tr><td class="l">compensated</td><td>15</td><td>105/105</td><td>1,506</td><td>97–104</td><td>32,768</td><td>100%</td><td>1,923,381</td><td>24,674,304</td></tr><tr><td class="l">compensated</td><td>20</td><td>190/190</td><td>3,511</td><td>165–184</td><td>1,048,576</td><td>100%</td><td>95,914,825</td><td>1,840,775,168</td></tr><tr><td class="l">compensated</td><td>25</td><td>300/300</td><td>6,784</td><td>259–286</td><td>33,554,432</td><td>100%</td><td>3,941,397,393</td><td>113,816,633,344</td></tr></tbody></table>
+<p class="cap">One random draw per design and <var>J</var> (seed 7) <span class="chip">ours</span>. Compensated budgets reach about 270 patches per budget at <var>J</var> = 25, close to the bound of 301.</p>
+</div>
+<p>A solver should therefore measure the pruned graph first and pick its representation from that: a small explicit DAG for FES-like data, or the dense 2<sup><var>J</var></sup> lattice swept on the GPU for compensated-like data. The solver does this: <code>layout="auto"</code> takes the dense lattice when every subset is reachable (and <var>J</var> ≤ 30), and the stored graph otherwise, up to 5 million nodes or 200 million arcs; <code>device="auto"</code> then prices stored graphs below 2 million arcs, and dense layouts below <var>J</var> = 13, on the CPU (<a href="solver.html#auto">Solvers page, §4</a>).</p>
+
+<h3>Fast graph construction</h3>
+<ol class="steps">
+<li><strong>Normalize</strong> the prices: <var>p</var><sub><var>j</var></sub> = price / spending (the FES files already are).</li>
+<li><strong>Classify every pair</strong> in <var>O</var>(<var>J</var><sup>2</sup><var>K</var>). On ℬ<sub><var>j</var></sub>, <var>p</var><sub>ℓ</sub><sup>⊤</sup><var>y</var> ranges over [min<sub><var>k</var></sub> <var>p</var><sub>ℓ<var>k</var></sub>/<var>p</var><sub><var>jk</var></sub>, max<sub><var>k</var></sub> <var>p</var><sub>ℓ<var>k</var></sub>/<var>p</var><sub><var>jk</var></sub>] (at the vertices <var>e</var><sub><var>k</var></sub>/<var>p</var><sub><var>jk</var></sub>). If the range is entirely above 1, the bit for ℓ is always 0; if entirely below 1, it is always 1 and the order is forced; otherwise the budgets cross and the bit varies. This is the classification in the table of §5.</li>
+<li><strong>Enumerate the patches</strong> of each budget by branching on the crossing budgets only: the LP tree, KS's and SCD's method. The solver does the same (<code>lp_tree</code>). Up to 2026-11-17 it read each patch off its lowest corner instead, without LPs (the vertex method), with the LP tree only as the fallback for exact ties. A partial sign pattern is kept if the LP "max <var>t</var> such that <var>p</var><sub><var>j</var></sub><sup>⊤</sup><var>y</var> = 1, <var>y</var> ≥ 0, <var>p</var><sub>ℓ</sub><sup>⊤</sup><var>y</var> ≥ 1 + <var>t</var> (bit 0), <var>p</var><sub>ℓ</sub><sup>⊤</sup><var>y</var> ≤ 1 − <var>t</var> (bit 1)" has <var>t</var> &gt; 0. A strict margin keeps only patches of positive measure; KS's and SCD's LPs test the closure. With two goods no LP is needed, since the crossing points are just sorted. Measured <span class="chip">ours</span>: for all 25 FES budgets, 8,665 LPs in 1.5 s (3 goods), 20,059 LPs in 1.5 s (4 goods) and 36,507 LPs in 2.5 s (5 goods), on 12 CPU processes with HiGHS. The compensated <var>J</var> = 25 design takes 105,187 LPs in 8.4 s.</li>
+<li><strong>Encode</strong> each patch by its bits as a <var>J</var>-bit integer (<code>uint32</code> up to <var>J</var> = 32) and its row in <var>π</var>. In the example the masks of year 1's patches are ∅, {2} and {2,3}. The GPU needs only <code>offs[j]</code>, <code>mask[q]</code> and <code>row[q]</code>, about 8 bytes per patch. Blocks of consecutive years come for free: a block's patches are the distinct restrictions of the full 25-year masks, because every open cell of the coarser arrangement contains an open cell of the finer one.</li>
+<li><strong>Prune</strong> by breadth-first search from ∅, layer by layer. This touches only reachable nodes (686 at <var>J</var> = 25 on the FES data). The same search records the arcs as CSR lists. The solver builds each layer's nodes as sorted, deduplicated masks (<code>np.unique</code>, <code>solver/graph.py</code>) and does not count the paths. Alternatively one boolean sweep over the dense lattice does it, in the same loop as pricing.</li>
+</ol>
+
+<h3>On-the-fly computation in the pricing sweep</h3>
+<p>In the dense layout arcs are never stored. For node <var>T</var> and year <var>j</var> ∈ <var>T</var>, the arc weight comes from a scan of year <var>j</var>'s short patch list, with the admissibility test of §8 as one bit operation. In the example, at <var>U</var> = {2}, patch <var>x</var><sub>3|1</sub> (mask {2,3}) fails the test because its bit for year 3 lies outside <var>U</var>:</p>
+<pre><span class="cm"># one thread per node T of layer k (dense layout, d-rum style)</span>
+best = -inf; arg = -1
+for j in bits(T):
+    U = T ^ (1 &lt;&lt; j)                      <span class="cm"># the node before placing year j</span>
+    if V[U] == -inf: continue             <span class="cm"># unreachable: pruned</span>
+    for q in range(offs[j], offs[j+1]):   <span class="cm"># year j's patches, by r descending</span>
+        if (mask[q] &amp; ~U) == 0:           <span class="cm"># all 1-bits already placed: arc exists</span>
+            if V[U] + r[row[q]] &gt; best: best, arg = V[U] + r[row[q]], j
+            break                         <span class="cm"># sorted: the first admissible is best</span>
+V[T] = best; pred[T] = arg                <span class="cm"># 4 B + 1 B per node</span></pre>
+<ul>
+<li><strong>Dense layout</strong>, for compensated-like data. This is d-rum's <code>mask</code> layout. As built, the solver keeps a <code>float64</code> <var>V</var> per subset (256 MiB at <var>J</var> = 25, 8 GiB at <var>J</var> = 30) plus a 1-byte predecessor, one kernel launch per layer, and nodes addressed by colex rank or in Gosper order. d-rum's <code>stream</code> layout, which keeps only two layers, reaches larger <var>J</var>. Without the early exit the compensated <var>J</var> = 25 instance needs 1.1·10<sup>11</sup> mask tests per sweep, so the sorted scan matters. Not built yet: the solver's dense sweep scans every patch of the year, unsorted.</li>
+<li><strong>Sparse layout</strong>, for FES-like data: the pruned DAG in CSR, layer by layer, with its arcs stored (on graphs this small, reading a stored list is faster than testing masks). Since 0.1.3 the solver also has a <strong>fly layout</strong>: the same nodes and edges with the arcs found on the fly, by the dense layout's mask test, for graphs with many arcs per edge or too many to store. A sweep is at most 223,368 mask tests, which takes microseconds on a CPU. The GPU pays off only by batching.</li>
+<li><strong>Backtrace.</strong> From the sink follow <code>pred</code>, recomputing each patch by the same scan. Recompute the column's reduced cost in <code>float64</code>, and the final bounds too, as d-rum's Flow-CG does.</li>
+</ul>
+
+<div class="box">
+<p class="label">When the graph is this small, the flow polytope itself is the QP</p>
+<p>On the FES data the pruned graph has at most 21,281 arcs at <var>J</var> = 25. The extended formulation is then a small quadratic program: arc flows <var>f</var> ≥ 0 (with a free total for the cone), conservation at the 686 nodes, and min ‖<var class="hat">π̂</var> − <var>L</var><sub>𝒢</sub><var>f</var>‖². One solve gives the exact projection with no pricing loop. Built as <code>flow_qp</code> (Gurobi); its flows are decomposed into paths that seed a column-generation loop, which certifies the result.</p>
+</div>
+</section>
+
+<!-- ============================================================ 10 -->
+<section id="plan">
+<h2><span class="num">10</span>What was planned, and what was built</h2>
+<p class="sub">The plan below was written for discussion before any solver code. Each item now says what solver 0.1–0.1.2 built and what is still open. The solver computes the distance only; the bootstrap test is reproduced in <code>existing_methods/</code> and <code>analysis/</code> for the comparison with SCD (<a href="speedup.html">Speed-ups</a>). The design and its decisions: the <a href="plan.html">solver plan</a>.</p>
+<ol class="steps">
+<li><strong>Instance layer.</strong> Planned: prices → patches (exact for two goods, LP branching for <var>K</var> ≥ 3) → bit masks, block restriction, and a loader for the KS/SCD input files that also assigns households to patches (§5). <span class="chip">built</span> <code>solver/instance.py</code> and <code>solver/patches.py</code>: the patches by the LP tree (before 2026-11-17 by the vertex method, with the LP tree only as the fallback for exact ties); <code>Instance.from_shares</code> assigns households to patches; SCD's input files and blocks of years are read in <code>existing_methods/scd_test.py</code>. The KS Table 4 count (6,409 types on 1975–1981) is a test in <code>tests/test_cpu.py</code>.</li>
+<li><strong>Graph layer.</strong> Planned: the pruned multi-arc DAG (BFS, CSR) and the dense-lattice mode, chosen from the reachable count and the GPU memory. <span class="chip">built</span> <code>solver/graph.py</code>. The rule as built: the dense lattice when every subset is reachable (and <var>J</var> ≤ 30), otherwise the stored graph up to 5 million nodes or 200 million arcs; GPU memory is not checked.</li>
+<li><strong>CPU references.</strong> Planned: KS enumeration with an exact QP for small <var>J</var>; SCD's IP pricing; the exact arc-flow QP. <span class="chip">built</span> <code>ks_qp</code> (every rational type, an active-set QP or one Gurobi QP), <code>ip_cg</code> (SCD's integer program in HiGHS; it agreed with the longest path on 1,476 instances), <code>flow_qp</code> (the arc-flow QP in Gurobi). SCD's own pricing, their best-insertion heuristic and their IP in Gurobi, is ported in <code>existing_methods/scd_pricing.py</code>.</li>
+<li><strong>GPU Flow-CG.</strong> Planned: the dense sweep kernel with on-the-fly sorted patch scans, the batched sparse sweep, an active-set master on packed columns, and both certificates. <span class="chip">built</span> the sparse and dense sweeps on the CPU and the GPU (one kernel per layer; the device rule of §9), the two masters on the CPU (simplex with a ratio test, cone), and the certificates of both. Open: the sorted patch scan with an early exit, and the batched sweep (Speed-ups page, section 8).</li>
+<li><strong>Benchmarks.</strong> Planned: SCD Table II and Appendix D on the same input files, plus the compensated design for the dense GPU sweep. <span class="chip">built</span> SCD's exact method against ours on one machine for <var>J</var> = 25 with three goods, on the same 100 draws (Speed-ups page); the solver profiled on the FES blocks and on synthetic designs (Solvers page, §9). Open: the other blocks and goods of Table II and Appendix D, and SCD's method on 1,000 draws.</li>
+</ol>
+<h3>The decisions, as taken</h3>
+<ul>
+<li><strong>Cone or simplex?</strong> Both: <code>master="simplex"</code> (the default, the note's unit flow) and <code>"cone"</code> (KS's <var>J</var><sub><var>N</var></sub>).</li>
+<li><strong>Where <var class="hat">π̂</var> comes from.</strong> The solver takes <var class="hat">π̂</var> as given. KS's series and control-function estimator is ported, for the comparison with SCD, in <code>existing_methods/scd_test.py</code>.</li>
+<li><strong>Weighting.</strong> Ω = <var>I</var> by default, or any positive diagonal (<code>omega=</code>).</li>
+</ul>
+</section>
+
+<footer>
+Generated by <code>analysis/build_page.py</code> from the records then in <code>results/</code>, last at commit d6b98dd, and static since; the scripts and records are in the repository at commit 5ea6c7d. The KS and SCD numbers not marked <span class="chip">ours</span> are copied from the papers as cited. Source: the private repository <a href="https://github.com/mingxiz/sarp-rum-solver">github.com/mingxiz/sarp-rum-solver</a>.
+</footer>
+</div>
+</body>
+</html>

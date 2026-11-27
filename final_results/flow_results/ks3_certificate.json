@@ -1,0 +1,13 @@
+{
+ "what": "the solver's certificate for the statistic J_N = N * dist^2 on the KS data 1975-1999, 3 goods, at KS's pihat: flow_cg's engine with the cone master, abs_tol 1e-10 (rel 0); the true distance lies in [lb, ub]",
+ "computed_by": "analysis/make_final_results.py certificate(); python -I make_final_results.py --recompute-certificate computes it again",
+ "recorded": "the values make_final_results.py computed and wrote into final_results/Bootstrap_KS3/results_bootstrap_ks3.csv at commit a639fa5",
+ "N": 26341,
+ "I": 715,
+ "J": 25,
+ "lb": 0.07938031029320894,
+ "ub": 0.07938031029505455,
+ "J_N_lb": 165.9807958972254,
+ "J_N_ub": 165.98079590494353,
+ "abs_tol": 1e-10
+}

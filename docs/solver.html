@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SARP-RUM Distance Solvers</title>
+<meta name="description" content="How solver/ is organised: the SarpRUM class, its four methods and two masters, the shared certificate, the automatic choice, the storage formats, and a profile of flow_cg.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-2: #eaeef3;
+  --ink: #16202b;
+  --ink-2: #4a5667;
+  --ink-3: #737f8f;
+  --rule: #d6dce4;
+  --gpu: #1b5aad;
+  --gpu-soft: #e2ebf8;
+  --cpu: #1e7352;
+  --cpu-soft: #def0e7;
+  --old: #96580b;
+  --old-soft: #f8ecd8;
+  --link: #1b5aad;
+  --code-bg: #edf1f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0e1318;
+    --surface: #161c23;
+    --surface-2: #1d252e;
+    --ink: #e1e7ee;
+    --ink-2: #a2adba;
+    --ink-3: #7d8998;
+    --rule: #2b3541;
+    --gpu: #7cb0f3;
+    --gpu-soft: #172a42;
+    --cpu: #63c89d;
+    --cpu-soft: #132b20;
+    --old: #e5ab5a;
+    --old-soft: #302410;
+    --link: #7cb0f3;
+    --code-bg: #1c242d;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1318;
+  --surface: #161c23;
+  --surface-2: #1d252e;
+  --ink: #e1e7ee;
+  --ink-2: #a2adba;
+  --ink-3: #7d8998;
+  --rule: #2b3541;
+  --gpu: #7cb0f3;
+  --gpu-soft: #172a42;
+  --cpu: #63c89d;
+  --cpu-soft: #132b20;
+  --old: #e5ab5a;
+  --old-soft: #302410;
+  --link: #7cb0f3;
+  --code-bg: #1c242d;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 16px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.6 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+a { color: var(--link); text-underline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 3px; }
+code, pre { font-family: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace; }
+code { font-size: .88em; background: var(--code-bg); padding: .08em .32em; border-radius: 4px; }
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin: 0;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.55;
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+.cm { color: var(--ink-3); }
+h1, h2, h3, h4 {
+  font-family: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
+  line-height: 1.2;
+  margin: 0;
+  text-wrap: balance;
+}
+h1 { font-size: clamp(2rem, 4.2vw, 2.7rem); font-weight: 600; letter-spacing: -.01em; }
+h2 {
+  font-size: 1.55rem;
+  font-weight: 600;
+  margin: 56px 0 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+h2 .num { font-family: "IBM Plex Mono", monospace; font-size: .8em; color: var(--ink-3); font-weight: 500; margin-right: .35em; }
+h3 { font-size: 1.18rem; font-weight: 600; }
+h4 {
+  font-size: .76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--ink-2);
+  margin: 18px 0 6px;
+}
+p, li { max-width: 72ch; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.3em; }
+li { margin: 4px 0; }
+
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header.top { padding: 40px 0 4px; }
+.eyebrow { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--ink-2); letter-spacing: .02em; margin: 0 0 10px; }
+.lede { font-size: 1.1rem; color: var(--ink-2); max-width: 66ch; margin: 14px 0 0; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+nav.toc { font-size: 14px; }
+nav.toc h4 { margin-top: 0; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 1px; }
+nav.toc li { margin: 0; }
+nav.toc a { display: block; padding: 4px 8px; border-radius: 4px; color: var(--ink-2); text-decoration: none; }
+nav.toc a:hover { background: var(--surface-2); color: var(--ink); }
+@media (min-width: 1100px) {
+  .layout { grid-template-columns: 200px minmax(0, 1fr); gap: 40px; }
+  nav.toc { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; padding-top: 6px; }
+}
+@media (max-width: 1099px) {
+  nav.toc { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 10px 0; }
+  nav.toc ol { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+}
+main { min-width: 0; max-width: 880px; padding-bottom: 72px; }
+
+/* summary rows */
+.facts-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  margin: 22px 0 0;
+}
+.facts-row div { padding: 10px 14px 10px 0; }
+.facts-row dt { font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-2); }
+.facts-row dd { margin: 2px 0 0; font-weight: 500; }
+.status { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin: 22px 0 0; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; }
+.card h3 { font-size: 1.05rem; margin: 10px 0 4px; }
+.card p { margin: 4px 0 0; font-size: 15px; }
+.pill { display: inline-block; font: 600 11.5px/1 "IBM Plex Mono", monospace; padding: 5px 8px; border-radius: 999px; letter-spacing: .02em; }
+.pill-ok { background: var(--cpu-soft); color: var(--cpu); }
+.pill-plan { background: var(--old-soft); color: var(--old); }
+
+/* figures */
+figure { margin: 22px 0; }
+.fig-frame { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; overflow-x: auto; }
+svg.dia { display: block; width: 100%; min-width: 780px; height: auto; color: var(--ink); }
+figcaption { font-size: 14px; color: var(--ink-2); margin-top: 8px; max-width: 76ch; }
+.dia text { fill: var(--ink); font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 12.5px; }
+.dia .t-title { font-family: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 14.5px; }
+.dia .t-mono { font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-size: 12px; }
+.dia .t-monob { font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-size: 12.5px; font-weight: 600; }
+.dia .t-sm { font-size: 11.5px; fill: var(--ink-2); }
+.dia .t-xs { font-size: 10.5px; fill: var(--ink-2); }
+.dia .t-gpu { fill: var(--gpu); font-weight: 600; font-size: 12px; }
+.dia .t-cpu { fill: var(--cpu); font-weight: 600; font-size: 12px; }
+.dia .t-old { fill: var(--old); font-weight: 600; font-size: 12px; }
+.dia .box { fill: var(--surface); stroke: var(--rule); stroke-width: 1.2; }
+.dia .box-new { fill: var(--surface); stroke: var(--ink); stroke-width: 1.8; }
+.dia .box-gpu { fill: var(--gpu-soft); stroke: var(--gpu); stroke-width: 1.2; }
+.dia .box-cpu { fill: var(--cpu-soft); stroke: var(--cpu); stroke-width: 1.2; }
+.dia .box-old { fill: var(--old-soft); stroke: var(--old); stroke-width: 1.3; stroke-dasharray: 6 4; }
+.dia .box-tray { fill: var(--surface-2); stroke: var(--rule); stroke-width: 1; }
+.dia .chip { fill: var(--surface); stroke: var(--rule); stroke-width: 1; }
+.dia .arrow { stroke: var(--ink-2); stroke-width: 1.4; fill: none; }
+.dia .arrow-dash { stroke: var(--ink-2); stroke-width: 1.3; fill: none; stroke-dasharray: 5 4; }
+.dia .ah { fill: var(--ink-2); }
+.dia .tick { stroke: var(--ink-2); stroke-width: 1.4; }
+.dia .bar-32 { fill: var(--gpu); }
+.dia .bar-big { fill: var(--gpu-soft); stroke: var(--gpu); stroke-width: 1; stroke-dasharray: 3 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 18px; height: 12px; border-radius: 3px; display: inline-block; }
+.sw-new { background: var(--surface); border: 1.8px solid var(--ink); }
+.sw-old { background: var(--old-soft); border: 1.4px dashed var(--old); }
+.sw-gpu { background: var(--gpu-soft); border: 1.2px solid var(--gpu); }
+.sw-cpu { background: var(--cpu-soft); border: 1.2px solid var(--cpu); }
+.sw-32 { background: var(--gpu); }
+.sw-big { background: var(--gpu-soft); border: 1px dashed var(--gpu); }
+
+/* tables */
+.tbl-wrap { overflow-x: auto; margin: 14px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  border-bottom: 1.5px solid var(--ink-3);
+  padding: 6px 14px 6px 0;
+  white-space: nowrap;
+}
+td { border-bottom: 1px solid var(--rule); padding: 7px 14px 7px 0; vertical-align: top; }
+td.num, th.num { text-align: right; }
+td.nowrap { white-space: nowrap; }
+.fast { font-weight: 600; }
+.capped { color: var(--old); }
+tr.group td { padding-top: 14px; font-weight: 600; color: var(--ink-2); font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--rule); }
+.flag { font-family: "IBM Plex Mono", monospace; font-weight: 600; white-space: nowrap; }
+
+/* method cards */
+.method { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 22px; margin: 18px 0; }
+.method-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.method-head h3 code { font-size: 1.12em; background: none; padding: 0; }
+.tag { font: 500 11.5px/1 "IBM Plex Mono", monospace; padding: 5px 7px; border-radius: 4px; border: 1px solid var(--rule); color: var(--ink-2); white-space: nowrap; }
+.tag-gpu { background: var(--gpu-soft); color: var(--gpu); border-color: transparent; }
+.tag-cpu { background: var(--cpu-soft); color: var(--cpu); border-color: transparent; }
+.paper { margin-left: auto; font-size: 13px; color: var(--ink-2); }
+.method .lede-m { margin: 10px 0 4px; color: var(--ink-2); }
+dl.kv { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 18px; margin: 14px 0 6px; }
+@media (min-width: 700px) { dl.kv { grid-template-columns: 124px minmax(0, 1fr); } }
+dl.kv dt { font-weight: 600; font-size: 13.5px; color: var(--ink-2); padding-top: 1px; }
+dl.kv dd { margin: 0 0 9px; max-width: 70ch; }
+.calls { display: grid; gap: 10px; margin-top: 8px; }
+.calls h4 { margin: 8px 0 4px; }
+.watch { margin: 14px 0 0; font-size: 15px; }
+.watch strong { color: var(--old); }
+
+.steps { counter-reset: step; list-style: none; padding: 0; }
+.steps > li { counter-increment: step; position: relative; padding-left: 2.2em; margin: 14px 0; max-width: none; }
+.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: .05em;
+  font: 600 13px/1.6em "IBM Plex Mono", monospace;
+  width: 1.6em; height: 1.6em; text-align: center;
+  border-radius: 50%; background: var(--surface-2); color: var(--ink);
+}
+.steps > li > p { max-width: 70ch; }
+.note { color: var(--ink-2); font-size: 14.5px; }
+footer { border-top: 1px solid var(--rule); margin-top: 48px; padding-top: 14px; font-size: 13.5px; color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+/* the pages share one header bar */
+nav.site { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 14px 0 12px; border-bottom: 1px solid var(--rule); font-size: 14px; }
+nav.site .brand { font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-weight: 600; font-size: 13.5px; color: var(--ink); text-decoration: none; margin-right: 14px; }
+nav.site a.pg { color: var(--ink-2); text-decoration: none; padding: 4px 10px; border-radius: 4px; }
+nav.site a.pg:hover { background: var(--surface-2); color: var(--ink); }
+nav.site a.pg[aria-current="page"] { color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); font-weight: 500; }
+nav.site .gh { margin-left: auto; color: var(--ink-2); font-size: 13.5px; text-decoration: none; }
+nav.site .gh:hover { color: var(--link); text-decoration: underline; }
+nav.site + header.top { padding-top: 28px; }
+/* this repository */
+var.hat { font-family: Cambria, "Times New Roman", "STIX Two Text", serif; font-style: normal; }
+.dia var.hat { font-family: inherit; }
+td.bar { min-width: 140px; }
+.share { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--surface-2); min-width: 120px; }
+.share i { display: block; height: 100%; }
+.share .s-master { background: var(--cpu); }
+.share .s-price { background: var(--gpu); }
+.share .s-other { background: var(--old); }
+.sw-master { background: var(--cpu); }
+.sw-price { background: var(--gpu); }
+.sw-other { background: var(--old); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="site" aria-label="Pages">
+  <a class="brand" href="understanding.html">sarp-rum-solver</a>
+  <a class="pg" href="understanding.html">Understanding</a>
+  <a class="pg" href="plan.html">Plan</a>
+  <a class="pg" href="solver.html" aria-current="page">Solvers</a>
+  <a class="pg" href="speedup.html">Speed-ups</a>
+  <a class="gh" href="https://github.com/mingxiz/sarp-rum-solver">Source on GitHub</a>
+</nav>
+<header class="top">
+  <p class="eyebrow">sarp-rum-solver · solver/ · version 0.1.6</p>
+  <h1>SARP-RUM Distance Solvers</h1>
+  <p class="lede">How far are the observed patch probabilities <var class="hat">π̂</var> from the mixtures of rational types? The SarpRUM class answers with a certified bracket lb ≤ dist ≤ ub, from any of four methods and two masters. This page maps how the pieces fit together, what each method does inside, how to call it, and where the time of a call goes. Its layout follows the solver page of d-rum-testing-gpu. KS is Kitamura and Stoye (2018), who define the test; SCD is Smeulders, Cherchye and De Rock (2021), who compute it by column generation.</p>
+  <dl class="facts-row">
+    <div><dt>Entry point</dt><dd><code>solver.SarpRUM</code></dd></div>
+    <div><dt>Methods</dt><dd>4: flow_cg (GPU or CPU), three CPU references</dd></div>
+    <div><dt>Default stop</dt><dd>abs 1e-5 or rel 1e-4, max 1 h</dd></div>
+    <div><dt>Masters</dt><dd>simplex (default), cone</dd></div>
+  </dl>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <h4>Contents</h4>
+  <ol>
+    <li><a href="#overview">1 · The big picture</a></li>
+    <li><a href="#call">2 · One call, step by step</a></li>
+    <li><a href="#interfaces">3 · Interfaces</a></li>
+    <li><a href="#auto">4 · Automatic choice</a></li>
+    <li><a href="#certificate">5 · The certificate</a></li>
+    <li><a href="#storage">6 · Storage formats</a></li>
+    <li><a href="#methods">7 · The four methods</a></li>
+    <li><a href="#common">8 · Shared building blocks</a></li>
+    <li><a href="#profile">9 · Profile of flow_cg</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ============================================================ 1 -->
+<h2 id="overview"><span class="num">1</span>The big picture</h2>
+<p>There is one way in: the <strong>SarpRUM class</strong>. An <code>Instance</code> holds what the prices decide (the patches, their labels, KS's order) and the probabilities <var class="hat">π̂</var>, checked against them. The class keeps what is built from the patches (the stored graph and the pricers). Per call it picks or checks the method, enforces <code>max_time</code> and returns a certified bracket. Every method ends in the same column-generation loop, <code>flow_cg/engine.py</code>: a master QP over the rational types found so far, and a pricer that returns the best rational type for the current residual. The methods differ only in the pricer. The exception is <code>flow_qp</code>, which first solves the whole flow QP in Gurobi and then hands its paths to the loop.</p>
+
+<figure>
+  <div class="fig-frame">
+  <svg class="dia" viewBox="0 0 880 610" role="img" aria-label="One way in. An Instance holds the patches and the checked probabilities; the SarpRUM class plans each call and keeps the graph and the pricers. The four methods differ only in the pricer, four flow_cg sweeps on the CPU or the GPU, full enumeration, the integer program, or the Gurobi flow QP, and all of them feed the same column-generation loop with its two masters.">
+    <defs>
+      <marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path class="ah" d="M0,0 L10,5 L0,10 z"/>
+      </marker>
+    </defs>
+    <!-- inputs -->
+    <rect class="box" x="16" y="8" width="408" height="56" rx="6"/>
+    <text class="t-title" x="220" y="31" text-anchor="middle">Your analysis</text>
+    <text class="t-sm" x="220" y="51" text-anchor="middle">scripts, notebooks, tests/</text>
+    <rect class="box" x="456" y="8" width="408" height="56" rx="6"/>
+    <text class="t-title" x="660" y="31" text-anchor="middle">Instance(prices, <tspan font-family="Cambria, Times New Roman, serif">π̂</tspan>) — instance.py</text>
+    <text class="t-sm" x="660" y="51" text-anchor="middle">patches by the LP tree · labels in KS order · <tspan font-family="Cambria, Times New Roman, serif">π̂</tspan> checked</text>
+    <line class="arrow" x1="220" y1="64" x2="220" y2="101" marker-end="url(#ah1)"/>
+    <text class="t-mono" x="230" y="88">calculate_distance(…)</text>
+    <line class="arrow" x1="660" y1="64" x2="660" y2="101" marker-end="url(#ah1)"/>
+    <text class="t-mono" x="670" y="88">SarpRUM(inst)</text>
+
+    <!-- the class -->
+    <rect class="box-new" x="16" y="104" width="848" height="138" rx="8"/>
+    <text class="t-title" x="34" y="130">sarp_rum.py — the SarpRUM class</text>
+    <text class="t-sm" x="34" y="150">plans the method and raises before solving · keeps the graph and the pricers · enforces max_time · returns Result</text>
+    <rect class="chip" x="34" y="166" width="190" height="56" rx="5"/>
+    <text class="t-mono" x="129" y="189" text-anchor="middle">defaults.py</text>
+    <text class="t-xs" x="129" y="207" text-anchor="middle">tolerances · method_args · AUTO</text>
+    <rect class="chip" x="238" y="166" width="190" height="56" rx="5"/>
+    <text class="t-mono" x="333" y="189" text-anchor="middle">machine.py</text>
+    <text class="t-xs" x="333" y="207" text-anchor="middle">GPU (nvidia-smi, CuPy) · Gurobi</text>
+    <rect class="chip" x="442" y="166" width="190" height="56" rx="5"/>
+    <text class="t-mono" x="537" y="189" text-anchor="middle">graph.py</text>
+    <text class="t-xs" x="537" y="207" text-anchor="middle">the stored multi-arc graph</text>
+    <rect class="chip" x="646" y="166" width="200" height="56" rx="5"/>
+    <text class="t-mono" x="746" y="189" text-anchor="middle">types.py</text>
+    <text class="t-xs" x="746" y="207" text-anchor="middle">every rational type (ks_qp)</text>
+
+    <line class="arrow" x1="440" y1="242" x2="440" y2="281" marker-end="url(#ah1)"/>
+    <text class="t-sm" x="450" y="266">one runner per method: builds its pricer once, then the loop</text>
+
+    <!-- pricers -->
+    <rect class="box-tray" x="16" y="284" width="848" height="196" rx="8"/>
+    <text class="t-title" x="34" y="308">Pricers — the only part that differs</text>
+    <text class="t-gpu" x="34" y="332">flow_cg · GPU · CuPy · float64</text>
+    <text class="t-cpu" x="452" y="332">CPU · numba · HiGHS · Gurobi</text>
+    <rect class="box-gpu" x="34" y="342" width="400" height="30" rx="5"/>
+    <text class="t-monob" x="46" y="362">flow_cg</text>
+    <text class="t-mono" x="134" y="362">SparseGPU</text>
+    <text class="t-xs" x="422" y="362" text-anchor="end">one kernel per layer</text>
+    <rect class="box-gpu" x="34" y="380" width="400" height="30" rx="5"/>
+    <text class="t-monob" x="46" y="400">flow_cg</text>
+    <text class="t-mono" x="134" y="400">DenseGPU</text>
+    <text class="t-xs" x="422" y="400" text-anchor="end">all 2^J subsets, arcs on the fly</text>
+    <rect class="box-cpu" x="452" y="342" width="396" height="30" rx="5"/>
+    <text class="t-monob" x="464" y="362">flow_cg</text>
+    <text class="t-mono" x="552" y="362">SparseCPU · DenseCPU</text>
+    <text class="t-xs" x="836" y="362" text-anchor="end">pricing.py</text>
+    <rect class="box-cpu" x="452" y="380" width="396" height="30" rx="5"/>
+    <text class="t-monob" x="464" y="400">ks_qp</text>
+    <text class="t-mono" x="552" y="400">EnumPricer</text>
+    <text class="t-xs" x="836" y="400" text-anchor="end">scans every rational type</text>
+    <rect class="box-cpu" x="452" y="418" width="396" height="30" rx="5"/>
+    <text class="t-monob" x="464" y="438">ip_cg</text>
+    <text class="t-mono" x="552" y="438">IPPricer</text>
+    <text class="t-xs" x="836" y="438" text-anchor="end">SCD's IP (17)–(23), HiGHS</text>
+    <rect class="box-cpu" x="34" y="418" width="400" height="48" rx="5"/>
+    <text class="t-monob" x="46" y="438">flow_qp</text>
+    <text class="t-mono" x="134" y="438">solve_flow_qp → decompose</text>
+    <text class="t-xs" x="46" y="456">Gurobi's arc flows → paths, which seed the loop (SparseCPU certifies)</text>
+
+    <line class="arrow" x1="440" y1="480" x2="440" y2="517" marker-end="url(#ah1)"/>
+    <text class="t-mono" x="450" y="503">price(u) → (V_max, the type's rows)</text>
+
+    <!-- the loop -->
+    <rect class="box-tray" x="16" y="520" width="848" height="82" rx="8"/>
+    <text class="t-title" x="34" y="542">flow_cg/engine.py — the loop every method shares</text>
+    <rect class="chip" x="34" y="552" width="190" height="40" rx="5"/>
+    <text class="t-mono" x="129" y="569" text-anchor="middle">master.py</text>
+    <text class="t-xs" x="129" y="584" text-anchor="middle">simplex · cone</text>
+    <rect class="chip" x="234" y="552" width="190" height="40" rx="5"/>
+    <text class="t-mono" x="329" y="569" text-anchor="middle">η = A x, ub</text>
+    <text class="t-xs" x="329" y="584" text-anchor="middle">an exactly feasible mixture</text>
+    <rect class="chip" x="434" y="552" width="200" height="40" rx="5"/>
+    <text class="t-mono" x="534" y="569" text-anchor="middle">u = Ω(<tspan font-family="Cambria, Times New Roman, serif">π̂</tspan> − η) → price</text>
+    <text class="t-xs" x="534" y="584" text-anchor="middle">the best rational type</text>
+    <rect class="chip" x="644" y="552" width="202" height="40" rx="5"/>
+    <text class="t-mono" x="745" y="569" text-anchor="middle">lb, then add the column</text>
+    <text class="t-xs" x="745" y="584" text-anchor="middle">Frank–Wolfe or polar cone</text>
+  </svg>
+  </div>
+  <figcaption>One way in. The Instance holds what the prices decide; the class plans each call and keeps the graph and pricers between calls. The four methods differ only in the pricer, and all of them end in the same loop, so all of them return the same kind of bracket (<a href="#certificate">§5</a>).</figcaption>
+  <div class="legend" aria-hidden="true">
+    <span><i class="sw sw-new"></i>SarpRUM class</span>
+    <span><i class="sw sw-gpu"></i>GPU pricer</span>
+    <span><i class="sw sw-cpu"></i>CPU pricer</span>
+  </div>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Layer</th><th>Files</th><th>What it owns</th></tr></thead>
+  <tbody>
+    <tr><td class="nowrap">Input</td><td><code>instance.py</code>, <code>patches.py</code></td><td>prices → patches (the LP tree; the vertex method was removed on 2026-11-17), labels and KS's order, the checks of <var class="hat">π̂</var>, the readers</td></tr>
+    <tr><td class="nowrap">The class</td><td><code>sarp_rum.py</code></td><td>planning, one runner per method, <code>Result</code></td></tr>
+    <tr><td class="nowrap">Settings</td><td><code>defaults.py</code></td><td>tolerances, <code>max_time</code>, the default master, the arguments of each method, the automatic-choice thresholds, the numba cache switch (<code>NUMBA_CACHE</code>)</td></tr>
+    <tr><td class="nowrap">Machine</td><td><code>machine.py</code></td><td>GPU and Gurobi detection</td></tr>
+    <tr><td class="nowrap">Geometry</td><td><code>graph.py</code>, <code>types.py</code></td><td>the multi-arc graph: stored with its arcs (reachable nodes, edges, arcs), or, since 0.1.3, without them (reachable nodes and edges; the fly layout); every rational type, for ks_qp</td></tr>
+    <tr><td class="nowrap">Pricers</td><td><code>flow_cg/pricing.py</code>, <code>other_pricers.py</code>, <code>flow_qp.py</code></td><td>the six sweeps (sparse, dense, fly × CPU, GPU); full enumeration and the integer program; the Gurobi flow QP</td></tr>
+    <tr><td class="nowrap">The loop</td><td><code>flow_cg/engine.py</code>, <code>master.py</code></td><td>column generation and its bounds; the two masters</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Notation and data</h3>
+<dl class="kv">
+  <dt>J</dt><dd>the number of budgets, indexed j (another budget: ℓ). In the KS data a budget is one year's prices, so J is the number of years in a block: J = 7 for 1975–1981, J = 25 for 1975–1999. Budget j is ℬ<sub>j</sub> = {y ≥ 0 : p<sub>j</sub>′y = 1}, the year's prices normalized by its median spending.</dd>
+  <dt>K</dt><dd>the number of goods, indexed k: 3, 4 or 5 in the KS data (with 3: food, nondurables, services). Prices p<sub>j</sub> and bundles y have K entries.</dd>
+  <dt>I</dt><dd>the number of patches, I = I<sub>1</sub> + … + I<sub>J</sub>, where I<sub>j</sub> is the number of patches of budget j (KS's x<sub>i|j</sub>); <var class="hat">π̂</var> has one entry per patch. A patch's label has J characters (plan page §2).</dd>
+  <dt>H</dt><dd>the number of rational types. A type picks one patch per budget, so it is a column of J ones among I rows.</dd>
+  <dt>C, k</dt><dd>in the master: C columns (the types found so far, one per pricing step) and k of them in the working set. The Gram matrix Q is C × C.</dd>
+  <dt>KS data</dt><dd>the UK Family Expenditure Survey (FES) blocks of Kitamura and Stoye's application, which Smeulders, Cherchye and De Rock use too: prices and household budget shares for 1975–1999 and 3, 4 or 5 goods, 715 to 1,509 households a year. Our copy is SCD's input files (<a href="https://github.com/BSmeulders/RandomUtilitywithCG">BSmeulders/RandomUtilitywithCG</a>). The profile uses the households' own frequencies.</dd>
+  <dt>Synthetic</dt><dd>price designs of ours (<code>analysis/vertex_patches.py</code> at commit 5ea6c7d), 3 goods, to reach sizes the KS data do not. <em>Some cross</em> (<code>jitter</code>): random prices, each budget line passing within ±15 % of one common point, so budgets cross partly, more than in the KS data. <em>All cross</em> (<code>compensated</code>): every budget tangent to one Cobb–Douglas indifference surface, so every pair crosses and every subset of budgets is reachable: the dense case, like d-rum's lattice. Their <var class="hat">π̂</var> is 95 % of a mixture of 20 random rational types plus 5 % noise.</dd>
+</dl>
+
+<!-- ============================================================ 2 -->
+<h2 id="call"><span class="num">2</span>One call, step by step</h2>
+<pre><code>from solver import Instance, SarpRUM
+
+inst = Instance(prices, pihat)                     <span class="cm"># J × K normalized prices; π̂ labelled, or a vector in KS order</span>
+inst = Instance.from_csv("prices.csv", "pihat.csv")
+rum = SarpRUM(inst)                                <span class="cm"># patches: once per Instance; graph and pricers: once per object</span>
+res = rum.calculate_distance()                     <span class="cm"># flow_cg, simplex master, abs 1e-5 / rel 1e-4, 1 h</span>
+res = rum.calculate_distance(method="ks_qp", master="cone")
+res = rum.calculate_distance(method="flow_cg", method_args={"device": "cpu"}, pihat=other)
+res.exit_flag, res.distance, res.lb, res.ub, res.eta, res.types, res.weights
+print(res)                                         <span class="cm"># every field, one per line</span>
+res.to_dict()                                      <span class="cm"># the fields as plain values, for json.dump</span></code></pre>
+
+<figure>
+  <div class="fig-frame">
+  <svg class="dia" viewBox="0 0 880 232" role="img" aria-label="The Instance is built once per set of prices. Each calculate_distance call then plans, runs and reports. One clock covers the whole call, setup included.">
+    <defs>
+      <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path class="ah" d="M0,0 L10,5 L0,10 z"/>
+      </marker>
+    </defs>
+    <text class="t-sm" x="106" y="22" text-anchor="middle">once per set of prices</text>
+    <text class="t-sm" x="546" y="20" text-anchor="middle">each calculate_distance(…) call</text>
+    <path class="tick" d="M236,36 L236,28 L856,28 L856,36" fill="none"/>
+
+    <rect class="box" x="16" y="44" width="180" height="96" rx="6"/>
+    <text class="t-monob" x="28" y="68">Instance(P, <tspan font-family="Cambria, Times New Roman, serif">π̂</tspan>)</text>
+    <text class="t-sm" x="28" y="90">builds the patches</text>
+    <text class="t-sm" x="28" y="108">checks π̂ against them</text>
+    <text class="t-sm" x="28" y="126">labels, KS order</text>
+
+    <rect class="box-new" x="236" y="44" width="180" height="96" rx="6"/>
+    <text class="t-title" x="248" y="68">Plan</text>
+    <text class="t-mono" x="248" y="90">_plan(method, args)</text>
+    <text class="t-sm" x="248" y="108">named or automatic</text>
+    <text class="t-sm" x="248" y="126">device, layout resolved</text>
+
+    <rect class="box-new" x="456" y="44" width="180" height="96" rx="6"/>
+    <text class="t-title" x="468" y="68">Run</text>
+    <text class="t-mono" x="468" y="90">column_generation</text>
+    <text class="t-sm" x="468" y="108">pricer built once, cached</text>
+    <text class="t-sm" x="468" y="126">fills lb, ub as it goes</text>
+
+    <rect class="box-new" x="676" y="44" width="180" height="96" rx="6"/>
+    <text class="t-title" x="688" y="68">Result</text>
+    <text class="t-mono" x="688" y="90">exit_flag, lb, ub, …</text>
+    <text class="t-sm" x="688" y="108">η and weights, KS order</text>
+    <text class="t-sm" x="688" y="126">types as labels</text>
+
+    <line class="arrow" x1="196" y1="92" x2="233" y2="92" marker-end="url(#ah2)"/>
+    <line class="arrow" x1="416" y1="92" x2="453" y2="92" marker-end="url(#ah2)"/>
+    <line class="arrow" x1="636" y1="92" x2="673" y2="92" marker-end="url(#ah2)"/>
+
+    <text class="t-sm" x="326" y="162" text-anchor="middle">cannot run here → raises</text>
+    <text class="t-sm" x="546" y="162" text-anchor="middle">Ctrl-C · out of memory · error → best bracket kept</text>
+
+    <text class="t-sm" x="546" y="190" text-anchor="middle">max_time: one clock from the call; setup counts (graph, pricer, kernel compile)</text>
+    <line class="tick" x1="236" y1="200" x2="856" y2="200"/>
+    <line class="tick" x1="236" y1="194" x2="236" y2="206"/>
+    <line class="tick" x1="856" y1="194" x2="856" y2="206"/>
+    <text class="t-sm" x="856" y="222" text-anchor="end">deadline → exit 0 with the best bracket</text>
+  </svg>
+  </div>
+  <figcaption>The Instance is built once per set of prices. Each call then plans, runs and reports. The runner records the bracket as it goes, so a time limit, Ctrl-C, out-of-memory or an error still returns the best bracket found.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>The patches</strong> are built once per Instance, by the LP tree (<code>lp_tree</code>): 0.60 s / 1.46 s / 2.71 s (4,345 / 10,042 / 18,266 LPs) for the full KS data block (1975–1999) with 3, 4 and 5 goods. Up to 2026-11-17 the solver used the vertex method: the same patches, in 12 / 23 / 55 ms. The prices alone decide them, so a call with another <var class="hat">π̂</var> for the same prices (<code>pihat=</code>) reuses them, the stored graph and the pricers.</li>
+  <li><strong><code>max_time</code> starts at the call.</strong> Setup counts: the graph build, the pricer (GPU arrays, kernel compile), the type list of ks_qp, Gurobi's model.</li>
+  <li><strong>The numba functions are compiled once</strong> and saved in <code>__pycache__</code>; later processes load them (<code>NUMBA_CACHE</code> in <code>defaults.py</code>; <code>SARP_RUM_NUMBA_CACHE=0</code> turns it off, and numba compiles again when a kernel's file changes, when numba is upgraded, or on another CPU). With the cache off a new process compiles them on their first calls, about 4.9 s in all (<a href="#profile">§9</a>). On the speed-up page's 100-draw bootstrap the warm-up took 6.6 s with the cache off and 0.3 s with it on (<code>final_results/flow_results/numba_cache.json</code>).</li>
+</ul>
+
+<!-- ============================================================ 3 -->
+<h2 id="interfaces"><span class="num">3</span>Interfaces</h2>
+
+<h3>Input: <code>Instance(prices, pihat=None, *, spending, order="ks", budgets=None, goods=None, renormalize=False, tol=1e-9, seed=0, wide=None)</code></h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Argument</th><th>Meaning</th><th>Checked</th></tr></thead>
+  <tbody>
+    <tr><td><code>prices</code></td><td>J × K prices, one row per budget; divided by <code>spending</code>, so budget j is p<sub>j</sub>′y = 1</td><td>positive and finite; J ≥ 2 budgets and K ≥ 2 goods; no two budgets with the same normalized prices; J ≤ 127 (§6: one mask word up to 63 budgets, two from 64)</td></tr>
+    <tr><td><code>pihat</code></td><td><code>{(budget, label): prob}</code>, rows <code>(budget, label, prob)</code>, or one vector over all patches</td><td>labels well formed, each a patch of its budget, none twice; probabilities ≥ 0, summing to 1 per budget (<code>renormalize=True</code> rescales)</td></tr>
+    <tr><td><code>order</code></td><td>the order of an unlabelled vector: <code>"ks"</code> (default), <code>"scd_cpp"</code>, <code>"mask"</code>, <code>"y1"</code> (plan page §2)</td><td>one of the four</td></tr>
+    <tr><td><code>budgets</code>, <code>goods</code></td><td>names; default 1…J and good 1…K</td><td>J distinct budget names</td></tr>
+    <tr><td><code>spending</code></td><td>required: each budget's total expenditure, one number per budget</td><td>positive</td></tr>
+    <tr><td><code>tol</code></td><td>the tolerance of the checks on <var class="hat">π̂</var>: no entry below −tol, each budget's sum within tol of 1</td><td>—</td></tr>
+    <tr><td><code>seed</code></td><td>not used since 2026-11-17 (it was the random direction of the vertex method)</td><td>—</td></tr>
+    <tr><td><code>wide</code></td><td>the mask form (§6): <code>None</code> = one 64-bit word up to 63 budgets, two from 64; <code>True</code> forces two words below 64 budgets (the tests compare the two forms)</td><td><code>False</code> with 64 or more budgets is an error</td></tr>
+  </tbody>
+</table>
+</div>
+<p>A label has J characters: <code>1</code> below that budget (affordable at its prices), <code>0</code> above, <code>-</code> at its own budget. Patches missing from a labelled input get 0, and <code>inst.report</code> says so. Readers: <code>Instance.from_csv(prices_csv, pihat_csv)</code>, <code>Instance.from_json(path_or_dict)</code>, and <code>Instance.from_shares(prices, [W<sub>1</sub>, …, W<sub>J</sub>])</code>, which turns household budget shares into frequencies (a bundle costing at most 1 at another budget's prices is below it, as in SCD's code). Every vector the solver returns is in KS order, labelled by <code>inst.labels</code>.</p>
+
+<h3><code>calculate_distance(...)</code></h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Argument</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>abs_tol</code></td><td class="nowrap">1e-5</td><td>stop when ub − lb ≤ abs_tol …</td></tr>
+    <tr><td><code>rel_tol</code></td><td class="nowrap">1e-4</td><td>… or when (ub − lb)/lb ≤ rel_tol (needs lb &gt; 0)</td></tr>
+    <tr><td><code>method</code></td><td>None</td><td>None = flow_cg (<a href="#auto">§4</a>); or one of the four names</td></tr>
+    <tr><td><code>master</code></td><td><code>"simplex"</code></td><td>the set of mixtures: <code>"simplex"</code> (weights sum to 1: the KS polytope, the note's unit flow) or <code>"cone"</code> (any total: KS's J<sub>N</sub> as their code computes it)</td></tr>
+    <tr><td><code>method_args</code></td><td>None</td><td>a dict of that method's settings (<a href="#methods">§7</a>); an unknown name is an error</td></tr>
+    <tr><td><code>max_time</code></td><td class="nowrap">3600 s</td><td>hard stop, setup included</td></tr>
+    <tr><td><code>pihat</code></td><td>stored</td><td>probabilities for this call only (the Instance's when None); the patches, the graph and the pricers are reused</td></tr>
+    <tr><td><code>order</code></td><td><code>"ks"</code></td><td>the order of an unlabelled <code>pihat</code> passed to this call (the Instance's own <code>order</code> is not reused)</td></tr>
+    <tr><td><code>omega</code></td><td>identity</td><td>positive weights, one per patch in KS order: the diagonal of Ω in ‖η − <var class="hat">π̂</var>‖²<sub>Ω</sub></td></tr>
+    <tr><td><code>seed</code></td><td>0</td><td>recorded in the Result; every method is deterministic</td></tr>
+    <tr><td><code>verbose</code></td><td>False</td><td>one line per column</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Output: <code>Result</code></h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr class="group"><td colspan="2">The answer</td></tr>
+    <tr><td><code>exit_flag</code>, <code>status</code>, <code>message</code></td><td>why it stopped (table below); <code>message</code> explains anything other than success</td></tr>
+    <tr><td><code>distance</code></td><td>= ub, the distance of the returned mixture</td></tr>
+    <tr><td><code>lb</code>, <code>ub</code></td><td>the certified bracket: lb ≤ dist ≤ ub, whatever the exit_flag</td></tr>
+    <tr><td><code>abs_gap</code>, <code>rel_gap</code>, <code>met_abs</code>, <code>met_rel</code></td><td>ub − lb, (ub − lb)/lb, and whether each tolerance holds</td></tr>
+    <tr class="group"><td colspan="2">The run</td></tr>
+    <tr><td><code>method</code>, <code>auto_reason</code>, <code>master</code></td><td>the method and master used and, when chosen automatically, why</td></tr>
+    <tr><td><code>method_args</code></td><td>the settings actually used, with "auto" resolved (device, layout)</td></tr>
+    <tr><td><code>iterations</code>, <code>iteration_unit</code></td><td>columns (flow_qp: columns after the QP)</td></tr>
+    <tr><td><code>time</code>, <code>time_setup</code>, <code>time_solve</code></td><td>seconds; time = setup + solve</td></tr>
+    <tr><td><code>seed</code>, <code>machine</code></td><td>the seed; one line about the GPU and Gurobi</td></tr>
+    <tr class="group"><td colspan="2">Detail</td></tr>
+    <tr><td><code>eta</code>, <code>labels</code></td><td>the fitted point η, in KS order, and the patch labels</td></tr>
+    <tr><td><code>types</code>, <code>weights</code></td><td>the mixture: one label per budget for each type with weight &gt; 0, and the weights</td></tr>
+    <tr><td><code>trace</code></td><td>rows (column, seconds since the call, ub, lb); the last row is the final bracket</td></tr>
+    <tr><td><code>info</code></td><td>method-specific: the pricer and graph sizes, GPU bytes, <code>pricing_s</code> and <code>master_s</code>, columns in the master, <code>tight_master_from</code>; with <code>enter_only</code>, <code>enter_only</code> and <code>reentered</code> (stored columns priced again); ks_qp's type count and, with <code>qp_backend="gurobi"</code>, <code>gurobi_distance</code>; ip_cg's IP size; flow_qp's Gurobi status, <code>gurobi_distance</code>, <code>qp_vars</code>, <code>qp_rows</code> and path count</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3><code>exit_flag</code></h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th class="num">Flag</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="num flag">3</td><td>abs_tol and rel_tol both met</td></tr>
+    <tr><td class="num flag">1</td><td>abs_tol met</td></tr>
+    <tr><td class="num flag">2</td><td>rel_tol met</td></tr>
+    <tr><td class="num flag">0</td><td>max_time reached</td></tr>
+    <tr><td class="num flag">−1</td><td>the method's iteration limit (its <code>max_iters</code>)</td></tr>
+    <tr><td class="num flag">−2</td><td>stalled: the priced type was already a column, even after a master solve at near machine precision; the message says so</td></tr>
+    <tr><td class="num flag">−3</td><td>out of memory (host or GPU); also ks_qp when there are more rational types than its <code>max_types</code></td></tr>
+    <tr><td class="num flag">−4</td><td>interrupted (Ctrl-C)</td></tr>
+    <tr><td class="num flag">−5</td><td>solver error; the message holds the exception</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The flags are d-rum's, without its race flag 4. Problems found before solving raise instead: bad input (<code>InputError</code>), a method that cannot run on this machine (<code>RuntimeError</code>), an unknown <code>method_args</code> name, or a <code>device</code> or <code>layout</code> value outside its list (<code>ValueError</code>; since 0.1.3 the layout value is checked too, before which a misspelt one ended the call with exit −5).</p>
+
+<h3>Settings: <code>defaults.py</code></h3>
+<p><code>ABS_TOL</code>, <code>REL_TOL</code>, <code>MAX_TIME</code>, <code>SEED</code>, <code>MASTER</code>, <code>METHOD_ARGS[method]</code> (the full list per method is in <a href="#methods">§7</a>) and <code>AUTO</code>: <code>dense_max_J = 30</code>, <code>sparse_max_nodes = 5,000,000</code>, <code>sparse_max_arcs = 200,000,000</code>, the fly layout's <code>fly_max_nodes = 200,000,000</code>, <code>fly_max_edges = 2,000,000,000</code>, <code>fly_min_arcs_per_edge = 24</code> and <code>fly_gpu_min_edges = 1,500,000</code> (since 0.1.3), and the device rule's <code>sparse_gpu_min_arcs = 2,000,000</code> and <code>dense_gpu_min_J = 13</code> (<a href="#auto">§4</a>); <code>NUMBA_CACHE</code> (on unless <code>SARP_RUM_NUMBA_CACHE=0</code>). Edit the file to change a default for every call. Pass the argument to change it for one call.</p>
+
+<h3>Machine: <code>machine.py</code></h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Function</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>gpu()</code></td><td>name and memory of GPU 0 from nvidia-smi, then an import of CuPy; creates no CUDA context, so asking does not occupy the GPU. Cached per process</td></tr>
+    <tr><td><code>gurobi()</code></td><td>starts and disposes one Gurobi environment. Cached per process</td></tr>
+    <tr><td><code>describe()</code></td><td>the one line in <code>Result.machine</code></td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">GPU support: NVIDIA through CuPy (raw CUDA kernels compiled by NVRTC). Tested on an RTX 5090 (32 GB).</p>
+
+<h3>Inside the class: what each method plugs into</h3>
+<p>Adding a method takes a pricer, an entry in <code>defaults.METHOD_ARGS</code>, a branch in <code>_plan</code> and in <code>calculate_distance</code>, and its name in <code>METHODS</code>.</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Contract</th><th>Shape</th><th>Job</th></tr></thead>
+  <tbody>
+    <tr><td>pricer</td><td><code>price(u) → (V_max, rows)</code></td><td>V_max = the largest sum of u over a rational type's J patch rows, exact in float64; rows = that type, one patch per budget, ascending</td></tr>
+    <tr><td>cache</td><td><code>_pricer(kind)</code>, kind ∈ sparse_cpu, sparse_gpu, dense_cpu, dense_gpu, enum, ip</td><td>builds each pricer once per SarpRUM object</td></tr>
+    <tr><td>plan</td><td><code>_plan(method, args) → (method, args, reason)</code></td><td>checks the machine and the arguments, resolves "auto"; raises before anything is solved</td></tr>
+    <tr><td>loop</td><td><code>column_generation(pricer, pihat, w, J, master, abs_tol, rel_tol, deadline, max_iters, run, t0, init_types=None, verbose=False, unit="columns", enter_only=False)</code></td><td>the shared loop; <code>init_types</code> seeds it (ks_qp's Gurobi support, flow_qp's paths); <code>enter_only</code> lets only the priced type enter the master (<a href="#methods">§7</a>)</td></tr>
+    <tr><td>state</td><td><code>Run</code>: lb, ub, eta, types, weights, iterations, trace, stop, message, info</td><td>what the loop writes as it goes; <code>calculate_distance</code> turns it into the Result</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ============================================================ 4 -->
+<h2 id="auto"><span class="num">4</span>Automatic choice</h2>
+<p><code>method=None</code> runs flow_cg. Its two settings resolve in <code>_plan</code>, the layout first and then the device:</p>
+
+<figure>
+  <div class="fig-frame">
+  <svg class="dia" viewBox="0 0 880 420" role="img" aria-label="How flow_cg's settings resolve. layout auto takes dense when every subset of budgets is reachable and J is at most 30, otherwise it builds the reachable nodes and edges and takes sparse (arcs stored) for a sparse graph that fits the storage limits, fewer than 24 arcs per edge, and fly (arcs found on the fly) for a dense or large one; dense when even the fly layout is too large and J is at most 30, and otherwise an error. Then device auto takes the CPU when there is no usable GPU, when the stored graph has fewer than two million arcs, when the fly layout has fewer than 1.5 million edges, or when the dense layout has J below 13, and the GPU otherwise.">
+    <defs>
+      <marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path class="ah" d="M0,0 L10,5 L0,10 z"/>
+      </marker>
+    </defs>
+    <text class="t-title" x="40" y="24">1 · layout="auto"</text>
+    <rect class="box" x="40" y="36" width="360" height="44" rx="6"/>
+    <text x="220" y="56" text-anchor="middle">every budget has a patch above all others</text>
+    <text class="t-sm" x="220" y="72" text-anchor="middle">(every subset is a node) and J ≤ 30?</text>
+    <line class="arrow" x1="400" y1="58" x2="497" y2="58" marker-end="url(#ah3)"/>
+    <text class="t-sm" x="449" y="51" text-anchor="middle">yes</text>
+    <rect class="box-new" x="500" y="36" width="340" height="44" rx="6"/>
+    <text class="t-monob" x="670" y="63" text-anchor="middle">dense</text>
+    <line class="arrow" x1="220" y1="80" x2="220" y2="105" marker-end="url(#ah3)"/>
+    <text class="t-sm" x="230" y="98">no</text>
+    <rect class="box" x="40" y="108" width="360" height="44" rx="6"/>
+    <text x="220" y="128" text-anchor="middle">sparse (&lt; 24 arcs per edge) and it fits:</text>
+    <text class="t-sm" x="220" y="144" text-anchor="middle">≤ 5,000,000 nodes and ≤ 200,000,000 arcs?</text>
+    <line class="arrow" x1="400" y1="130" x2="497" y2="130" marker-end="url(#ah3)"/>
+    <text class="t-sm" x="449" y="123" text-anchor="middle">yes</text>
+    <rect class="box-new" x="500" y="108" width="340" height="44" rx="6"/>
+    <text class="t-monob" x="670" y="135" text-anchor="middle">sparse</text>
+    <line class="arrow" x1="220" y1="152" x2="220" y2="173" marker-end="url(#ah3)"/>
+    <text class="t-sm" x="230" y="168">no: fly (0.1.3) within its limits, else dense if J ≤ 30, else an error</text>
+
+    <text class="t-title" x="40" y="214">2 · device="auto"</text>
+    <rect class="box" x="40" y="226" width="360" height="44" rx="6"/>
+    <text x="220" y="253" text-anchor="middle">machine.gpu(): an NVIDIA GPU and CuPy?</text>
+    <line class="arrow" x1="400" y1="248" x2="497" y2="248" marker-end="url(#ah3)"/>
+    <text class="t-sm" x="449" y="241" text-anchor="middle">no</text>
+    <rect class="box-cpu" x="500" y="226" width="340" height="44" rx="6"/>
+    <text class="t-monob" x="670" y="253" text-anchor="middle">CPU</text>
+    <line class="arrow" x1="220" y1="270" x2="220" y2="295" marker-end="url(#ah3)"/>
+    <text class="t-sm" x="230" y="288">yes</text>
+    <rect class="box" x="40" y="298" width="360" height="44" rx="6"/>
+    <text x="220" y="318" text-anchor="middle">sparse with &lt; 2,000,000 stored arcs, fly with</text>
+    <text class="t-sm" x="220" y="334" text-anchor="middle">&lt; 1,500,000 edges, or dense with J &lt; 13? (AUTO)</text>
+    <line class="arrow" x1="400" y1="320" x2="497" y2="320" marker-end="url(#ah3)"/>
+    <text class="t-sm" x="449" y="313" text-anchor="middle">yes</text>
+    <rect class="box-cpu" x="500" y="298" width="340" height="44" rx="6"/>
+    <text class="t-monob" x="670" y="318" text-anchor="middle">CPU</text>
+    <text class="t-xs" x="670" y="334" text-anchor="middle">one CPU core prices faster (all KS data blocks)</text>
+    <line class="arrow" x1="220" y1="342" x2="220" y2="367" marker-end="url(#ah3)"/>
+    <text class="t-sm" x="230" y="360">no</text>
+    <rect class="box-gpu" x="40" y="370" width="360" height="40" rx="6"/>
+    <text class="t-monob" x="220" y="395" text-anchor="middle">GPU</text>
+  </svg>
+  </div>
+  <figcaption>How flow_cg's two settings resolve. Since 0.1.2 the device rule follows the measurement below: stored graphs below two million arcs, which includes every block of the KS data, and dense layouts below J = 13 price faster on one CPU core, so they stay on the CPU. Since 0.1.3 the layout follows the graph's density too: a dense graph (24 or more arcs per edge) or one too large to store finds its arcs on the fly, on the GPU from 1.5 million edges (the measurement in the next table). A graph too large even for the fly layout, with J &gt; 30, raises an error. <code>result.auto_reason</code> says which rule applied.</figcaption>
+</figure>
+
+<h3>The measurement behind the rules</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>Layout</th><th class="nowrap">Instance</th><th class="num">J</th><th class="num">Nodes</th><th class="num">Arcs</th><th class="num">CPU, ms</th><th class="num">GPU, ms</th><th class="num">GPU ÷ CPU</th></tr></thead>
+<tbody>
+<tr><td>sparse</td><td class="nowrap">KS data 1975–99, 3 goods</td><td class="num">25</td><td class="num">686</td><td class="num">21,281</td><td class="num"><span class="fast">0.023</span></td><td class="num">0.597</td><td class="num">25.72</td></tr>
+<tr><td>sparse</td><td class="nowrap">KS data 1975–99, 4 goods</td><td class="num">25</td><td class="num">1,628</td><td class="num">93,721</td><td class="num"><span class="fast">0.099</span></td><td class="num">1.072</td><td class="num">10.86</td></tr>
+<tr><td>sparse</td><td class="nowrap">KS data 1975–99, 5 goods</td><td class="num">25</td><td class="num">3,510</td><td class="num">317,133</td><td class="num"><span class="fast">0.365</span></td><td class="num">1.711</td><td class="num">4.69</td></tr>
+<tr><td>sparse</td><td class="nowrap">synthetic, some cross, J = 20</td><td class="num">20</td><td class="num">3,039</td><td class="num">240,640</td><td class="num"><span class="fast">0.305</span></td><td class="num">1.205</td><td class="num">3.95</td></tr>
+<tr><td>sparse</td><td class="nowrap">synthetic, some cross, J = 21</td><td class="num">21</td><td class="num">11,010</td><td class="num">884,501</td><td class="num"><span class="fast">1.283</span></td><td class="num">1.724</td><td class="num">1.34</td></tr>
+<tr><td>sparse</td><td class="nowrap">synthetic, some cross, J = 22</td><td class="num">22</td><td class="num">72,296</td><td class="num">7,168,626</td><td class="num">7.841</td><td class="num"><span class="fast">2.754</span></td><td class="num">0.35</td></tr>
+<tr><td>sparse</td><td class="nowrap">synthetic, some cross, J = 23</td><td class="num">23</td><td class="num">60,571</td><td class="num">6,492,182</td><td class="num">6.745</td><td class="num"><span class="fast">2.746</span></td><td class="num">0.41</td></tr>
+<tr><td>sparse</td><td class="nowrap">synthetic, some cross, J = 24</td><td class="num">24</td><td class="num">35,397</td><td class="num">3,697,043</td><td class="num">3.770</td><td class="num"><span class="fast">2.899</span></td><td class="num">0.77</td></tr>
+<tr><td>sparse</td><td class="nowrap">synthetic, some cross, J = 25</td><td class="num">25</td><td class="num">60,894</td><td class="num">8,024,844</td><td class="num">7.511</td><td class="num"><span class="fast">4.762</span></td><td class="num">0.63</td></tr>
+<tr><td>dense</td><td class="nowrap">synthetic, all cross, J = 11</td><td class="num">11</td><td class="num">2,048</td><td class="num">—</td><td class="num"><span class="fast">0.417</span></td><td class="num">0.640</td><td class="num">1.54</td></tr>
+<tr><td>dense</td><td class="nowrap">synthetic, all cross, J = 12</td><td class="num">12</td><td class="num">4,096</td><td class="num">—</td><td class="num">1.136</td><td class="num"><span class="fast">1.000</span></td><td class="num">0.88</td></tr>
+<tr><td>dense</td><td class="nowrap">synthetic, all cross, J = 13</td><td class="num">13</td><td class="num">8,192</td><td class="num">—</td><td class="num">2.336</td><td class="num"><span class="fast">1.162</span></td><td class="num">0.50</td></tr>
+<tr><td>dense</td><td class="nowrap">synthetic, all cross, J = 14</td><td class="num">14</td><td class="num">16,384</td><td class="num">—</td><td class="num">4.991</td><td class="num"><span class="fast">1.206</span></td><td class="num">0.24</td></tr>
+<tr><td>dense</td><td class="nowrap">synthetic, all cross, J = 15</td><td class="num">15</td><td class="num">32,768</td><td class="num">—</td><td class="num">9.756</td><td class="num"><span class="fast">1.479</span></td><td class="num">0.15</td></tr>
+<tr><td>dense</td><td class="nowrap">synthetic, all cross, J = 16</td><td class="num">16</td><td class="num">65,536</td><td class="num">—</td><td class="num">22.4</td><td class="num"><span class="fast">1.768</span></td><td class="num">0.08</td></tr>
+<tr><td>dense</td><td class="nowrap">synthetic, all cross, J = 17</td><td class="num">17</td><td class="num">131,072</td><td class="num">—</td><td class="num">44.7</td><td class="num"><span class="fast">2.126</span></td><td class="num">0.05</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">One whole pricing call, price(u), averaged over 10-20 random u: on the GPU the upload of u, the kernel launches, the wait, the copy back and the backtrack; on one CPU core (numba) the sweep and the backtrack. The faster of the two is in bold; both return the same value and type. GPU: NVIDIA GeForce RTX 5090 (32,607 MiB); CPU: AMD Ryzen 9 9950X. From <code>analysis/device_rule.py</code> and its record <code>results/device_rule.json</code>, at commit 5ea6c7d.</p>
+<p><strong>What this says about the device rule.</strong> On the KS data graphs (21,281–317,133 arcs) a pricing call takes 0.02–0.36 ms on one CPU core and 0.60–1.71 ms on the GPU, 5–26× slower: a GPU sweep is one kernel launch per layer, and on a graph this small the launches and the copies cost more than the work. At 0.9 million arcs the GPU is still 1.3× slower; from 3.7 million it is 1.3–2.8× faster. On the dense layout it is 1.5× slower at J = 11, about even at 12 (1.00 against 1.14 ms) and 2–21× faster from J = 13 to 17. Version 0.1 took the GPU whenever there was one, and so made calls on the KS data slower. Since 0.1.2 <code>device="auto"</code> takes the CPU for stored graphs below 2,000,000 arcs, which covers every block of the KS data (the largest, J = 25 with 5 goods, has 317,133), and for dense layouts below J = 13; it takes the GPU otherwise. <code>device="gpu"</code> or <code>"cpu"</code> overrides it.</p>
+<!-- fly-rule -->
+<h3>The measurement behind the fly layout's rules (0.1.3)</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th class="nowrap">Instance</th><th class="num">Nodes</th><th class="num">Edges</th><th class="num">Arcs</th><th class="num">Arcs per edge</th><th class="num">Stored, CPU</th><th class="num">On the fly, CPU</th><th class="num">Stored, GPU</th><th class="num">On the fly, GPU</th></tr></thead>
+<tbody><tr><td class="nowrap">KS data 1975-1999, 3 goods</td><td class="num">686</td><td class="num">2,122</td><td class="num">21,281</td><td class="num">10.0</td><td class="num"><span class="fast">0.023</span></td><td class="num">0.228</td><td class="num">0.626</td><td class="num">0.507</td></tr><tr><td class="nowrap">KS data 1975-1999, 4 goods</td><td class="num">1,628</td><td class="num">5,951</td><td class="num">93,721</td><td class="num">15.7</td><td class="num"><span class="fast">0.092</span></td><td class="num">0.280</td><td class="num">1.02</td><td class="num">0.670</td></tr><tr><td class="nowrap">KS data 1975-1999, 5 goods</td><td class="num">3,510</td><td class="num">14,598</td><td class="num">317,133</td><td class="num">21.7</td><td class="num"><span class="fast">0.363</span></td><td class="num">0.373</td><td class="num">1.87</td><td class="num">1.24</td></tr></tbody>
+</table>
+</div>
+<p class="note">Milliseconds per pricing call, the median of 15 random weight vectors after a
+warm-up; the fastest in bold. Stored: SparseCPU (one core) and SparseGPU; on the fly: FlyCPU (numba, the CPU's
+threads) and FlyGPU. CPU: AMD Ryzen 9 9950X, 16 cores; GPU: NVIDIA GeForce RTX 5090 (32,607 MiB). From the record
+<code>final_results/flow_results/fly_rule.json</code>. <code>layout="auto"</code> stores the arcs only below 24 arcs per edge (<code>AUTO["fly_min_arcs_per_edge"]</code>), which
+keeps every block of the KS data on its stored arcs. The fly layout prices on the CPU below 1.5 million edges
+(<code>AUTO["fly_gpu_min_edges"]</code>; at 1.35 million the two are even) and on the GPU above.</p>
+<!-- /fly-rule -->
+
+<!-- ============================================================ 5 -->
+<h2 id="certificate"><span class="num">5</span>The certificate</h2>
+<p>Every method ends with lb ≤ dist ≤ ub, from the same loop. The upper bound is the distance of an exactly feasible mixture. The lower bound comes from the exact pricing value V<sub>max</sub> at that mixture, with u = Ω(<var class="hat">π̂</var> − η), or from any upper bound on it:</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Master</th><th>The set of mixtures x</th><th>Upper bound</th><th>Lower bound</th></tr></thead>
+  <tbody>
+    <tr><td><code>simplex</code></td><td>x ≥ 0, Σx = 1: the KS polytope, the note's unit flow</td><td rowspan="2">the master's weights cleaned to the set exactly, η = Σ x<sub>a</sub>·(type a's rows) recomputed in float64, ub = ‖η − <var class="hat">π̂</var>‖<sub>Ω</sub>; the best one kept</td><td>with g = V<sub>max</sub> − u′η: the larger of Frank–Wolfe, √max(ub² − 2g, 0), and (since 0.1.5) ub − g/ub: every mixture η′ has u′η′ ≤ V<sub>max</sub>, so u′(<var class="hat">π̂</var> − η′) ≥ ub² − g, and Cauchy–Schwarz with ‖u‖<sub>Ω⁻¹</sub> = ub gives ‖<var class="hat">π̂</var> − η′‖<sub>Ω</sub> ≥ ub − g/ub, never below Frank–Wolfe's bound and positive once g &lt; ub²; a running max</td></tr>
+    <tr><td><code>cone</code></td><td>x ≥ 0: KS's J<sub>N</sub></td><td>the polar cone: u<sub>c</sub> = u − (V<sub>max</sub>/J)·1 has u<sub>c</sub>′a ≤ 0 for every type a (each has J ones), so lb = max(0, ⟨u<sub>c</sub>, <var class="hat">π̂</var>⟩)/‖u<sub>c</sub>‖<sub>Ω⁻¹</sub></td></tr>
+  </tbody>
+</table>
+</div>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Method</th><th>Where V<sub>max</sub> comes from</th></tr></thead>
+  <tbody>
+    <tr><td><code>flow_cg</code></td><td>the longest path through the multi-arc graph: exact, float64, on the GPU or the CPU</td></tr>
+    <tr><td><code>ks_qp</code></td><td>a scan of every rational type: exact</td></tr>
+    <tr><td><code>ip_cg</code></td><td>HiGHS's dual bound on the pricing IP, so lb stays valid when HiGHS stops at its own small gap</td></tr>
+    <tr><td><code>flow_qp</code></td><td>Gurobi's flows only seed the loop; the bracket comes from the loop with the sparse CPU sweep. Gurobi's objective is an estimate, reported as <code>info["gurobi_distance"]</code></td></tr>
+  </tbody>
+</table>
+</div>
+<p>The loop stops when the bracket meets a tolerance. If the priced type is already a column, the master is solved once more from scratch at near machine precision (<code>info["tight_master_from"]</code>), and only if that does not help does the call end with exit −2. With <code>enter_only</code> a stored column that is not in use when it is priced again simply re-enters (<code>info["reentered"]</code>); the stall is a priced type that is in use, or that failed to enter the step before, and it leads to the same tight re-solve.</p>
+
+<!-- ============================================================ 6 -->
+<h2 id="storage"><span class="num">6</span>Storage formats</h2>
+<p><strong>Masks: one 64-bit word up to 63 budgets, two from 64 (since 0.1.4).</strong> A patch's mask has one bit per other budget (1: the patch lies below it). Up to 63 budgets it is one <code>uint64</code> and <code>inst.masks</code> has one entry per patch. From 64 budgets <code>inst.masks</code> is <var>I</var> × 2: budgets 0–63 in the first word, 64–127 in the second, so 127 budgets at most. The fly layout then stores each node as two words, <code>node_lo</code> and <code>node_hi</code>, sorted by (hi, lo), and its CPU and GPU sweeps test both words. The patches, the minimal masks, the layer expansion and the edge search have two-word versions (<code>patches.vertex_kernel_w</code>, <code>graph.minimal_masks_w</code>, <code>_expand_par_w</code>, <code>_in_edges_w</code>). The sparse and dense layouts, ks_qp and flow_qp take one word and refuse a two-word instance; ip_cg reads either form. <code>Instance(prices, wide=True)</code> forces two words below 64 budgets. On the toy and on the KS data 1975–1999 the two forms give the same labels, <var class="hat">π̂</var>, graph, density, pricing values and flow_cg columns (<code>tests/test_cpu.py</code>, <code>test_two_word_masks</code>; the GPU pricer in <code>tests/test_gpu.py</code>).</p>
+<p><strong>Everything is float64</strong>: <var class="hat">π̂</var>, Ω, the pricing values, the master. d-rum's flow_cg prices in float32 on lattices up to 2<sup>35</sup> nodes; here the graphs are small enough that float64 costs nothing that matters (the dense layout's limit, J = 30, is the only place where it would).</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Layout</th><th>Arrays</th><th>Bytes</th></tr></thead>
+  <tbody>
+    <tr><td class="nowrap">sparse (<code>graph.SparseGraph</code>)</td><td>the reachable nodes, layer by layer: <code>node_mask</code> (uint64), <code>layer_ptr</code>; each node's incoming edges, <code>edge_ptr</code>, <code>edge_tail</code>, <code>edge_budget</code>; each edge's arcs, <code>arc_ptr</code>, <code>arc_row</code> (int64). A sweep also keeps V (float64) and two back-pointers (int64) per node</td><td>16 per node + 24 per edge + 8 per arc, + 24 per node for the sweep</td></tr>
+    <tr><td class="nowrap">fly (<code>graph.FlyGraph</code>, since 0.1.3)</td><td>the reachable nodes, as in the sparse layout: <code>node_mask</code> (uint64; from 64 budgets two words, <code>node_lo</code> and <code>node_hi</code>), <code>layer_ptr</code>; each node's incoming edges, <code>edge_ptr</code> (int64), <code>edge_tail</code> (int32), <code>edge_budget</code> (uint8); no arcs: an edge's arcs are its budget's patches with <code>mask &amp; ~U == 0</code>, tested by the sweep on patches sorted by u once per call. A sweep also keeps V (float64), the best edge (int64) and the best patch (int32) per node</td><td>36 per node + 5 per edge on the GPU, + 8 per patch for the masks; with two-word masks 44 per node and 16 per patch</td></tr>
+    <tr><td class="nowrap">dense</td><td>V (float64) and a 1-byte predecessor for all 2<sup>J</sup> subsets; on the GPU also one layer of subset ranks (uint32)</td><td>9·2<sup>J</sup>, + 4·C(J, ⌊J/2⌋) on the GPU</td></tr>
+    <tr><td class="nowrap">the master (host)</td><td>the types T (C × J int64), the Gram matrix Q (C × C float64) and h, the capacity doubling from 256 columns; the Cholesky factor of the working set (k × k)</td><td>8·C² for Q: 134 MB at C = 4,096 columns</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th class="nowrap">Instance</th><th>Layout</th><th class="num">Graph or V</th><th class="num">Columns C</th><th class="num">Q, 8·C²</th></tr></thead>
+<tbody>
+<tr><td class="nowrap">KS data 1975–81, 3 goods</td><td>sparse: 22 nodes, 39 edges, 107 arcs</td><td class="num">2.7 kB</td><td class="num">27</td><td class="num">5.8 kB</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 3 goods</td><td>sparse: 686 nodes, 2,122 edges, 21,281 arcs</td><td class="num">249 kB</td><td class="num">1,004</td><td class="num">8.1 MB</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 4 goods</td><td>sparse: 1,628 nodes, 5,951 edges, 93,721 arcs</td><td class="num">958 kB</td><td class="num">1,959</td><td class="num">30.7 MB</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 5 goods</td><td>sparse: 3,510 nodes, 14,598 edges, 317,133 arcs</td><td class="num">3.0 MB</td><td class="num">3,100</td><td class="num">76.9 MB</td></tr>
+<tr><td class="nowrap">synthetic, some cross, J = 20</td><td>sparse: 16,622 nodes, 95,220 edges, 1,324,870 arcs</td><td class="num">13.5 MB</td><td class="num">3,781</td><td class="num">114 MB</td></tr>
+<tr><td class="nowrap">synthetic, all cross, J = 12</td><td>dense: 4,096 subsets</td><td class="num">36.9 kB</td><td class="num">1,069</td><td class="num">9.1 MB</td></tr>
+<tr><td class="nowrap">synthetic, all cross, J = 16</td><td>dense: 65,536 subsets</td><td class="num">590 kB</td><td class="num">3,063</td><td class="num">75.1 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">The sizes of the profiled runs (§9): the stored graph with the sweep's buffers, or the dense layout's V and predecessor; and the master's Gram matrix at the last column.</p>
+
+<!-- ============================================================ 7 -->
+<h2 id="methods"><span class="num">7</span>The four methods</h2>
+<p>All four take <code>master</code> and <code>omega</code>, and all four end in the loop of <a href="#certificate">§5</a>. Two masters solve the restricted QP; they are described after the methods.</p>
+
+<article class="method" id="m-flow_cg">
+  <div class="method-head">
+    <h3><code>flow_cg</code></h3>
+    <span class="tag tag-gpu">GPU</span><span class="tag tag-cpu">CPU</span><span class="tag">the default</span>
+    <span class="paper">the note's Theorem 2; d-rum's flow_cg</span>
+  </div>
+  <p class="lede-m">Column generation over rational types. The best type for the current residual is a longest path through the note's multi-arc graph, found on the GPU (CuPy) or the CPU (numba). The master QP runs on the CPU.</p>
+  <dl class="kv">
+    <dt>Problem</dt><dd>dist(<var class="hat">π̂</var>)² = the minimum over mixtures x of rational types of ‖Ax − <var class="hat">π̂</var>‖²<sub>Ω</sub>. A type's column is 1 on its J patch rows, one per budget.</dd>
+    <dt>One iteration</dt><dd>One column per iteration:
+      <ol>
+        <li>Solve the master on Q = A′ΩA and h = A′Ω<var class="hat">π̂</var>, kept up to date one column at a time (J comparisons per pair of types), so A is never formed.</li>
+        <li>Clean the weights to an exactly feasible x; η = Ax by a bincount over the types' rows; ub = ‖η − <var class="hat">π̂</var>‖<sub>Ω</sub>.</li>
+        <li>Price with u = Ω(<var class="hat">π̂</var> − η): V(∅) = 0, V(T) = max over j ∈ T of V(T∖j) + max{u<sub>q</sub> : q a patch of j whose below-set lies inside T∖j}, layer by layer (layer k = k budgets placed).</li>
+        <li>lb from V<sub>max</sub> (<a href="#certificate">§5</a>); test the gap.</li>
+        <li>Add the type as a column.</li>
+      </ol></dd>
+    <dt>Layouts</dt><dd><code>sparse</code>: only the nodes reachable from ∅, with stored incoming edges and arcs (KS data 1975–1999, 3 goods: 686 of 33.5 million subsets). One numba loop over the nodes, or one CUDA kernel per layer. <code>dense</code>: all 2<sup>J</sup> subsets (J ≤ 30), arcs found on the fly from the patch masks; one kernel per layer, after one that unranks the layer's subsets. <code>fly</code> (since 0.1.3): the reachable nodes and their incoming edges, as in <code>sparse</code>, and no arcs: each edge's arcs are found on the fly, as in <code>dense</code>, by scanning its budget's patches, sorted by u once per call so that the first admissible one is the best. One numba loop per layer on the CPU's threads, or one CUDA kernel per layer. Ties go to the first maximum in all six sweeps, so they return the same type and the same run.</dd>
+    <dt>Bounds</dt><dd><a href="#certificate">§5</a>.</dd>
+    <dt>Memory</dt><dd><a href="#storage">§6</a>.</dd>
+    <dt>Settings</dt><dd><code>device="auto"</code> (<code>"gpu"</code>, <code>"cpu"</code>), <code>layout="auto"</code> (<code>"sparse"</code>, <code>"dense"</code>, <code>"fly"</code>), <code>max_iters=100,000</code> (columns), <code>enter_only=False</code> (<code>True</code>: only the priced type enters the master, with either master; the same certificate, <a href="#masters">below</a>), <code>init_types=None</code> (since 0.1.5: rows of patch indices, one patch per budget, KS order, that the master starts from, such as a stopped run's columns; each row is checked to be a rational type). <code>AUTO["master_threads"]=12</code> (since 0.1.6): the threads of the master's parallel solves (None: all); the thread count does not change the numbers.</dd>
+    <dt>Files</dt><dd><code>flow_cg/engine.py</code> (column_generation, lower_bound, Run) · <code>flow_cg/pricing.py</code> (SparseCPU, DenseCPU, FlyCPU, SparseGPU, DenseGPU, FlyGPU and the CUDA sources) · <code>graph.py</code> · <code>master.py</code></dd>
+  </dl>
+  <div class="calls">
+    <h4>Through the class</h4>
+<pre><code>res = rum.calculate_distance()                                       <span class="cm"># auto device and layout</span>
+res = rum.calculate_distance(method="flow_cg", method_args={"device": "cpu", "layout": "sparse"})
+res = rum.calculate_distance(master="cone", omega=w)                 <span class="cm"># KS's J_N, diagonal Ω</span></code></pre>
+  </div>
+  <p class="watch"><strong>Watch:</strong> on graphs the size of the KS data the CPU sweep is faster than the GPU's (<a href="#auto">§4</a>). Whatever the device, the master is most of the time (<a href="#profile">§9</a>).</p>
+</article>
+
+<article class="method" id="m-ks_qp">
+  <div class="method-head">
+    <h3><code>ks_qp</code></h3>
+    <span class="tag tag-cpu">CPU</span><span class="tag">named only</span>
+    <span class="paper">Kitamura and Stoye (2018)</span>
+  </div>
+  <p class="lede-m">Kitamura and Stoye's method: list every rational type, then solve the one QP over all of them.</p>
+  <dl class="kv">
+    <dt>Problem</dt><dd>The same QP, with A holding every rational type. <code>types.enumerate_types</code> lists them depth-first over budgets, keeping each placed budget's reach set (6,409 types on the KS data 1975–1981, KS Table 4).</dd>
+    <dt>Solve</dt><dd><code>qp_backend="native"</code>: the shared loop with a pricer that scans every type (EnumPricer), which makes it an active-set solve of the full QP that only ever factors its support. <code>qp_backend="gurobi"</code>: one Gurobi QP over all types (Crossover off); its I + 1 heaviest types seed the loop, which certifies.</dd>
+    <dt>Memory</dt><dd>The type list, H × J int64. H grows exponentially with J (the KS data block with J = 25 has about 10<sup>32.8</sup> paths through its graph, understanding notes §9), so ks_qp is for short blocks.</dd>
+    <dt>Settings</dt><dd><code>max_types=10,000,000</code> (refuse to list more: the call returns exit −3 with that message), <code>qp_backend="native"</code> (<code>"gurobi"</code>), <code>max_iters=100,000</code></dd>
+    <dt>Files</dt><dd><code>types.py</code> · <code>other_pricers.py</code> (EnumPricer) · <code>sarp_rum.py</code> (_ks_gurobi)</dd>
+  </dl>
+  <div class="calls">
+    <h4>Through the class</h4>
+<pre><code>res = rum.calculate_distance(method="ks_qp", master="cone")
+res = rum.calculate_distance(method="ks_qp", method_args={"qp_backend": "gurobi"})</code></pre>
+  </div>
+</article>
+
+<article class="method" id="m-ip_cg">
+  <div class="method-head">
+    <h3><code>ip_cg</code></h3>
+    <span class="tag tag-cpu">CPU</span><span class="tag">named only</span>
+    <span class="paper">Smeulders, Cherchye and De Rock (2021)</span>
+  </div>
+  <p class="lede-m">SCD's column generation: the same loop, with their integer program (17)–(23) as the pricer, solved by HiGHS.</p>
+  <dl class="kv">
+    <dt>Problem</dt><dd>Pricing = maximize Σ u<sub>q</sub>z<sub>q</sub> over binary z (one patch per budget, (18)) and binary preferences ψ<sub>jl</sub>: a patch below budget l makes l preferred (19), transitivity (20), no two-way preference (21). I + J² variables.</dd>
+    <dt>Bounds</dt><dd>V<sub>max</sub> is the IP's dual bound (<code>mip_dual_bound</code>), so lb stays valid when HiGHS stops at its own small gap.</dd>
+    <dt>Settings</dt><dd><code>max_iters=100,000</code></dd>
+    <dt>Files</dt><dd><code>other_pricers.py</code> (IPPricer)</dd>
+  </dl>
+  <div class="calls">
+    <h4>Through the class</h4>
+<pre><code>res = rum.calculate_distance(method="ip_cg")</code></pre>
+  </div>
+  <p class="watch"><strong>Watch:</strong> each pricing is a MILP, so ip_cg is the slowest of the four. It is here as the published method, and it returns the same columns as the longest path (<code>analysis/pricing_ip.py</code>, at commit 5ea6c7d, compares the two on 1,476 instances).</p>
+</article>
+
+<article class="method" id="m-flow_qp">
+  <div class="method-head">
+    <h3><code>flow_qp</code></h3>
+    <span class="tag tag-cpu">CPU + Gurobi</span><span class="tag">named only</span>
+    <span class="paper">the note's Theorem 2, as one QP</span>
+  </div>
+  <p class="lede-m">The multi-arc flow QP in Gurobi: one variable per arc of the stored graph and no pricing loop. Its flows are decomposed into paths, which seed the loop, which certifies.</p>
+  <dl class="kv">
+    <dt>Problem</dt><dd>min ‖η − <var class="hat">π̂</var>‖²<sub>Ω</sub> subject to η = Rf, Nf = s·(e<sub>full</sub> − e<sub>∅</sub>), f ≥ 0, with s = 1 (simplex) or s ≥ 0 (cone). N is the node–arc incidence matrix; R maps each arc to its patch.</dd>
+    <dt>Size</dt><dd>One variable per arc: 21,281 arcs and 686 nodes on the KS data 1975–1999 with 3 goods.</dd>
+    <dt>Bounds</dt><dd>Gurobi meets the constraints only to its tolerances (Crossover off), so its flows are decomposed into paths (<code>decompose</code>) that seed the loop with the sparse CPU sweep. The bracket comes from the loop.</dd>
+    <dt>Settings</dt><dd><code>threads=None</code> (Gurobi's Threads), <code>max_iters=1,000</code> (columns of the polish)</dd>
+    <dt>Files</dt><dd><code>flow_qp.py</code> (solve_flow_qp, decompose)</dd>
+  </dl>
+  <div class="calls">
+    <h4>Through the class</h4>
+<pre><code>res = rum.calculate_distance(method="flow_qp", master="cone")</code></pre>
+  </div>
+  <p class="watch"><strong>Watch:</strong> it needs the stored graph (designs too large to store raise) and a Gurobi licence.</p>
+</article>
+
+<h3 id="masters">The two masters</h3>
+<p>The master is min ½x′Qx − h′x over the weights x of the current columns, which is ½‖Ax − <var class="hat">π̂</var>‖²<sub>Ω</sub> up to a constant. Each master keeps the Cholesky factor of its working set between iterations and changes it one column at a time: O(k²) per column entering, and O(k²) per column leaving by Givens rotations (numba), for a working set of k columns. <strong>Since 0.1.6</strong>, from <code>master.PAR_MIN</code> = 1,024 columns in use the triangular solves run in parallel (<code>_fwd_p</code>, <code>_fwd2_p</code>, <code>_bwd2_p</code>, blocks of 256 rows) on up to <code>AUTO["master_threads"]</code> = 12 threads: they are bound by memory, and on the Ryzen 9 9950X two backward solves at 7,000 columns take 5.6 ms on 12 threads, 7.6 ms on 32 and 8.3 ms sequentially. A column leaves the factor row by row (<code>_rot_rows</code>: row i takes the rotations in order, eight rows interleaved), not column pair by column pair across the buffer: a delete at the top of 6,170 columns takes 26 ms instead of 236 ms. Every element is computed with the same operations in the same order as before, so the factor and the weights are the same bits (<code>tests/test_cpu.py</code>, <code>test_factor_kernels</code>; 13 runs of the tests' instances compared with 0.1.5). Below 1,024 columns the sequential kernels run as before.</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Master</th><th>Constraints</th><th>Algorithm</th></tr></thead>
+  <tbody>
+    <tr><td class="nowrap"><code>simplex</code> (default)</td><td class="nowrap">x ≥ 0, Σx = 1</td><td>a primal active set with a ratio test. At the top of each step x is optimal on its working set. The column with the most negative multiplier ν<sub>i</sub> = (Qx)<sub>i</sub> − h<sub>i</sub> + μ enters. Then, until the equality-constrained solution z on the working set is positive, x moves toward z until a weight reaches 0, and that column leaves. The objective never goes up. A column that cannot enter is banned until another one does, as in Lawson–Hanson. The multipliers come from the type rows (<code>gram_times</code>, below). The factor keeps the forward solves of h and 1 up to date as columns enter and leave (O(k) per change, by the same Givens rotations), so each step needs one backward pass over the factor</td></tr>
+    <tr><td><code>cone</code></td><td class="nowrap">x ≥ 0</td><td>Lawson–Hanson non-negative least squares on (Q, h), with its gradient h − Qx from the type rows</td></tr>
+  </tbody>
+</table>
+</div>
+<p><strong>The multipliers from the type rows</strong> (<code>master.gram_times</code>, since 0.1.2). A type is its J patch rows, so with η = Σ<sub>a ∈ A</sub> x<sub>a</sub>·(type a's rows), (Qx)<sub>i</sub> = Σ over type i's rows of ω·η. That costs a bincount over the working set's k·J rows and a sum of J entries per column, where reading Q costs a (C − k) × k block. The numbers are the same up to rounding, and so are the columns and the bracket of every profiled run (<a href="#profile">§9</a>). Q is still kept, for the factor's updates. Since 0.1.6 the loop numbers only the patches its stored columns use, in the order they first appear, and the bincount runs over those (the same sums, so the same bits).</p>
+<p><strong>Enter-only</strong> (<code>method_args={"enter_only": True}</code>, off by default; added after the 0.1.2 profile, commit d6b98dd). The simplex and cone masters then take the entering column from the loop, the priced type (<code>solve(Q, h, enter=j)</code>), instead of scanning every stored column for the most negative multiplier; the ratio steps that follow are the same, so x stays optimal on its working set. Pricing maximizes over every rational type, stored or not, so a stored column that should come back is priced again and re-enters, and the bounds of <a href="#certificate">§5</a> are unchanged. Test: <code>test_enter_only_master</code> in <code>tests/test_cpu.py</code>.</p>
+<p><strong>Fixed after 0.1.</strong> Version 0.1 copied d-rum's simplex rule (<code>solver/common/qp_native.py</code>): drop the most negative weight, with no ratio test. That rule is not monotone. On the full KS data block 1975–1999 with the households' frequencies (3 goods, 715 patches), it cycled through near-optimal working sets until its cap of 10·K + 100 steps. The call then failed with exit −5 after 1,057 columns and 8.2 s: <code>ValueError: shape mismatch: value array of shape (438,) could not be broadcast to indexing result of shape (439,)</code>. With the ratio test the same call certifies (exit 3) in 3.3 s, with 1,021 columns. A tight run (abs and rel 1e-9) brackets the distance in [0.0636536593242, 0.0636536593248]. That block is now a test (<code>tests/test_cpu.py</code>, <code>test_fes_1975_1999</code>; data in <code>tests/fixtures/</code>).</p>
+
+<!-- ============================================================ 8 -->
+<h2 id="common"><span class="num">8</span>Shared building blocks</h2>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>Module</th><th>Functions</th><th>Used by</th></tr></thead>
+  <tbody>
+    <tr><td><code>instance.py</code></td><td><code>Instance</code> (read_pihat, order_permutation, from_csv, from_json, from_shares, summary), <code>InputError</code>, <code>label_string</code></td><td>every method</td></tr>
+    <tr><td><code>patches.py</code></td><td><code>build_patches</code>, <code>budget_patches</code>: the LP tree (<code>lp_tree</code>, one HiGHS model per budget; <code>patches_of_budget</code>, one <code>linprog</code> per node, as its reference); <code>ks_key</code></td><td>Instance</td></tr>
+    <tr><td><code>graph.py</code></td><td><code>SparseGraph</code> (<code>_expand</code>, <code>_edges</code>, numba), <code>FlyGraph</code> (<code>_expand_par</code>, <code>_in_edges</code>, numba threads; since 0.1.3), <code>minimal_masks</code>, <code>arcs_per_edge</code>, <code>TooDense</code>, <code>all_subsets_reachable</code>, the two-word versions (<code>…_w</code>; since 0.1.4)</td><td>flow_cg sparse, flow_qp, the automatic layout</td></tr>
+    <tr><td><code>types.py</code></td><td><code>count_types</code>, <code>enumerate_types</code> (iterative depth-first search, numba)</td><td>ks_qp</td></tr>
+    <tr><td><code>master.py</code></td><td><code>Master</code>, <code>SimplexMaster</code>, <code>ConeMaster</code> (persistent); <code>solve_simplex</code>, <code>solve_cone</code>, <code>solve_master</code> (from scratch; the tight retry); <code>IncChol</code>, <code>IncCholRHS</code> (the simplex master's factor, with its forward solves); the factor's kernels (<code>_fwd</code>, <code>_fwd2</code>, <code>_bwd2</code>: sequential below <code>PAR_MIN</code>, parallel from it through <code>_par</code>; <code>_rot_rows</code>, the delete; since 0.1.6); <code>gram_times</code> (the multipliers from the type rows); <code>feasible</code>, <code>project_simplex</code>; <code>MASTERS</code></td><td>the loop</td></tr>
+    <tr><td><code>defaults.py</code></td><td><code>ABS_TOL</code>, <code>REL_TOL</code>, <code>MAX_TIME</code>, <code>SEED</code>, <code>MASTER</code>, <code>METHOD_ARGS</code>, <code>AUTO</code>, <code>NUMBA_CACHE</code></td><td>every method</td></tr>
+    <tr><td><code>flow_cg/engine.py</code></td><td><code>column_generation</code>, <code>lower_bound</code>, <code>Run</code></td><td>every method</td></tr>
+    <tr><td><code>flow_cg/pricing.py</code></td><td><code>SparseCPU</code>, <code>DenseCPU</code>, <code>FlyCPU</code>, <code>SparseGPU</code>, <code>DenseGPU</code>, <code>FlyGPU</code>; CUDA <code>sweep_layer</code>, <code>fly_layer</code>, <code>fly_back</code>, <code>dense_layer</code>, <code>unrank_layer</code></td><td>flow_cg; flow_qp's polish (SparseCPU)</td></tr>
+    <tr><td><code>other_pricers.py</code></td><td><code>EnumPricer</code>, <code>IPPricer</code></td><td>ks_qp, ip_cg</td></tr>
+    <tr><td><code>flow_qp.py</code></td><td><code>solve_flow_qp</code>, <code>decompose</code></td><td>flow_qp</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ============================================================ 9 -->
+<h2 id="profile"><span class="num">9</span>Profile of flow_cg</h2>
+<p><strong>When.</strong> The runs below were measured with the code of commit a2217ed, solver 0.1.2 as first released, on the sparse and dense layouts; 0.1.3 adds the fly layout (§4, §6, §7) and leaves their results unchanged (the stored graph now finds its nodes from the minimal patch masks: the same nodes, sooner). Before 0.1.3, two commits added the <code>enter_only</code> option (d6b98dd, off by default, <a href="#masters">§7</a>) and numba's disk cache (c51ccb0, <a href="#call">§2</a>), and neither changes a default call's columns or bracket. 0.1.4 adds two-word masks and the faster LP tree; a default call that 0.1.3 could run takes the same layout and gives the same results.</p>
+<p><strong>How it was measured.</strong> <code>analysis/profile_flow_cg.py</code> (at commit 5ea6c7d) first solves each instance with the solver itself (the reference). It then runs the loop of <code>flow_cg/engine.py</code> again with a timer around every step, for as many columns as the reference took, and stops if the timed run differs from the reference (columns or bracket); none did. Since 0.1.2 the timed master is the solver's own, timed through its step methods; for 0.1 and 0.1.1 it is a copy of their rule. Settings: the simplex master, the default tolerances, a 120 s cap; CPU pricing on one thread unless stated. The instances are the KS data blocks, with the households' own frequencies (<code>Instance.from_shares</code> on SCD's files), and the synthetic designs of §1.</p>
+<h3>Version by version</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th class="nowrap">Instance</th><th class="num">Columns</th><th class="num">0.1</th><th class="num">0.1.1</th><th class="num">0.1.2</th><th class="num">0.1.1 → 0.1.2</th></tr></thead>
+<tbody>
+<tr><td class="nowrap">KS data 1975–81, 3 goods</td><td class="num">27</td><td class="num">3.4 ms</td><td class="num">3.4 ms</td><td class="num">2.2 ms</td><td class="num">1.6×</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 3 goods</td><td class="num">1,004</td><td class="num"><span class="capped">fails at 1,057 columns</span></td><td class="num">3.3 s</td><td class="num">809 ms</td><td class="num">4.1×</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 4 goods</td><td class="num">1,959</td><td class="num">31.9 s</td><td class="num">32.0 s</td><td class="num">4.7 s</td><td class="num">6.8×</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 5 goods</td><td class="num">3,100</td><td class="num"><span class="capped">&gt; 120 s</span></td><td class="num"><span class="capped">&gt; 120 s</span></td><td class="num">16.9 s</td><td class="num">&gt; 7.1×</td></tr>
+<tr><td class="nowrap">synthetic, some cross, J = 20</td><td class="num">3,781</td><td class="num"><span class="capped">&gt; 120 s</span></td><td class="num"><span class="capped">&gt; 120 s</span></td><td class="num">44.8 s</td><td class="num">&gt; 2.7×</td></tr>
+<tr><td class="nowrap">synthetic, all cross, J = 12</td><td class="num">1,069</td><td class="num">3.9 s</td><td class="num">4.0 s</td><td class="num">1.9 s</td><td class="num">2.1×</td></tr>
+<tr><td class="nowrap">synthetic, all cross, J = 16</td><td class="num">3,063</td><td class="num"><span class="capped">&gt; 120 s</span></td><td class="num"><span class="capped">&gt; 120 s</span></td><td class="num">83.5 s</td><td class="num">&gt; 1.4×</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">The time of one call with CPU pricing, the same instances and <var class="hat">π̂</var> for each version, capped at 120 s (&gt; 120 s: not certified within the cap). 0.1: d-rum's simplex rule; 0.1.1: the ratio test; 0.1.2: the multipliers from the type rows, the forward solves kept up to date (one backward pass per step), the best mixture kept as one copy. Where 0.1.1 and 0.1.2 both certify, their distances (ub) differ by at most 1e-11; 0.1.2 can take a few columns more or fewer, because its solves round differently.</p>
+<h3>Where the time of a call goes (0.1.2)</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th class="nowrap">Instance</th><th class="num">J</th><th class="num">Patches</th><th>Layout</th><th class="num">Columns</th><th class="num">Call</th><th class="num">Master</th><th class="num">Pricing</th><th class="num">Rest</th><th class="bar"></th><th class="num">Exit</th></tr></thead>
+<tbody>
+<tr><td class="nowrap">KS data 1975–81, 3 goods</td><td class="num">7</td><td class="num">36</td><td>sparse</td><td class="num">27</td><td class="num">2.2 ms</td><td class="num">71 %</td><td class="num">4 %</td><td class="num">25 %</td><td class="bar"><span class="share" role="img" aria-label="master 71 %, pricing 4 %, the rest 25 %"><i class="s-master" style="width:70.6%"></i><i class="s-price" style="width:3.9%"></i><i class="s-other" style="width:25.5%"></i></span></td><td class="num">3</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 3 goods</td><td class="num">25</td><td class="num">715</td><td>sparse</td><td class="num">1,004</td><td class="num">809 ms</td><td class="num">89 %</td><td class="num">3 %</td><td class="num">8 %</td><td class="bar"><span class="share" role="img" aria-label="master 89 %, pricing 3 %, the rest 8 %"><i class="s-master" style="width:89.0%"></i><i class="s-price" style="width:3.0%"></i><i class="s-other" style="width:8.0%"></i></span></td><td class="num">3</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 4 goods</td><td class="num">25</td><td class="num">1,547</td><td>sparse</td><td class="num">1,959</td><td class="num">4.7 s</td><td class="num">91 %</td><td class="num">4 %</td><td class="num">5 %</td><td class="bar"><span class="share" role="img" aria-label="master 91 %, pricing 4 %, the rest 5 %"><i class="s-master" style="width:91.4%"></i><i class="s-price" style="width:3.7%"></i><i class="s-other" style="width:4.8%"></i></span></td><td class="num">1</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 5 goods</td><td class="num">25</td><td class="num">2,576</td><td>sparse</td><td class="num">3,100</td><td class="num">16.9 s</td><td class="num">91 %</td><td class="num">5 %</td><td class="num">3 %</td><td class="bar"><span class="share" role="img" aria-label="master 91 %, pricing 5 %, the rest 3 %"><i class="s-master" style="width:91.1%"></i><i class="s-price" style="width:5.5%"></i><i class="s-other" style="width:3.4%"></i></span></td><td class="num">1</td></tr>
+<tr><td class="nowrap">synthetic, some cross, J = 20</td><td class="num">20</td><td class="num">2,450</td><td>sparse</td><td class="num">3,781</td><td class="num">44.8 s</td><td class="num">85 %</td><td class="num">13 %</td><td class="num">2 %</td><td class="bar"><span class="share" role="img" aria-label="master 85 %, pricing 13 %, the rest 2 %"><i class="s-master" style="width:85.0%"></i><i class="s-price" style="width:13.1%"></i><i class="s-other" style="width:2.0%"></i></span></td><td class="num">1</td></tr>
+<tr><td class="nowrap">synthetic, all cross, J = 12</td><td class="num">12</td><td class="num">747</td><td>dense</td><td class="num">1,069</td><td class="num">1.9 s</td><td class="num">47 %</td><td class="num">50 %</td><td class="num">4 %</td><td class="bar"><span class="share" role="img" aria-label="master 47 %, pricing 50 %, the rest 4 %"><i class="s-master" style="width:47.0%"></i><i class="s-price" style="width:49.5%"></i><i class="s-other" style="width:3.5%"></i></span></td><td class="num">3</td></tr>
+<tr><td class="nowrap">synthetic, all cross, J = 16</td><td class="num">16</td><td class="num">1,774</td><td>dense</td><td class="num">3,063</td><td class="num">83.5 s</td><td class="num">22 %</td><td class="num">78 %</td><td class="num">1 %</td><td class="bar"><span class="share" role="img" aria-label="master 22 %, pricing 78 %, the rest 1 %"><i class="s-master" style="width:21.6%"></i><i class="s-price" style="width:77.7%"></i><i class="s-other" style="width:0.8%"></i></span></td><td class="num">1</td></tr>
+</tbody>
+</table>
+</div>
+<div class="legend" aria-hidden="true"><span><i class="sw sw-master"></i>master (QP, on the CPU)</span><span><i class="sw sw-price"></i>pricing</span><span><i class="sw sw-other"></i>the rest: setup, η and bounds, adding columns, Python</span></div>
+<p>On the stored (sparse) graphs, in every run longer than half a second, the master still takes 85–91 % of the call and pricing at most 13 %. On the KS data block 1975–99 (3 goods) pricing is 24 µs per column against 723 µs for the master. The dense layout is the exception: on synthetic, all cross, J = 16 the CPU sweep is 78 % of the call, which is the case the GPU sweep is for (21.1 ms per sweep on the CPU against 1.9 ms on the GPU, the GPU table below).</p>
+<h3>Inside the loop, per column</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th class="nowrap">Instance</th><th class="num">Master</th><th class="num">gradient</th><th class="num">solves</th><th class="num">factor</th><th class="num">rest</th><th class="num">Pricing</th><th class="num">η, ub, lb</th><th class="num">Add</th><th class="num">Keep best</th></tr></thead>
+<tbody>
+<tr><td class="nowrap">KS data 1975–81, 3 goods</td><td class="num">55</td><td class="num">11</td><td class="num">13</td><td class="num">9</td><td class="num">22</td><td class="num">4</td><td class="num">17</td><td class="num">6</td><td class="num">2</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 3 goods</td><td class="num">723</td><td class="num">198</td><td class="num">141</td><td class="num">181</td><td class="num">203</td><td class="num">24</td><td class="num">46</td><td class="num">27</td><td class="num">4</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 4 goods</td><td class="num">2,252</td><td class="num">491</td><td class="num">470</td><td class="num">795</td><td class="num">497</td><td class="num">92</td><td class="num">80</td><td class="num">49</td><td class="num">8</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 5 goods</td><td class="num">4,972</td><td class="num">866</td><td class="num">1,139</td><td class="num">2,060</td><td class="num">907</td><td class="num">298</td><td class="num">118</td><td class="num">82</td><td class="num">12</td></tr>
+<tr><td class="nowrap">synthetic, some cross, J = 20</td><td class="num">9,726</td><td class="num">828</td><td class="num">3,269</td><td class="num">4,228</td><td class="num">1,401</td><td class="num">1,536</td><td class="num">143</td><td class="num">94</td><td class="num">16</td></tr>
+<tr><td class="nowrap">synthetic, all cross, J = 12</td><td class="num">844</td><td class="num">127</td><td class="num">196</td><td class="num">285</td><td class="num">236</td><td class="num">877</td><td class="num">45</td><td class="num">26</td><td class="num">6</td></tr>
+<tr><td class="nowrap">synthetic, all cross, J = 16</td><td class="num">5,936</td><td class="num">612</td><td class="num">1,675</td><td class="num">2,502</td><td class="num">1,147</td><td class="num">21,101</td><td class="num">127</td><td class="num">88</td><td class="num">23</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Microseconds per column, averaged over the run. Master = gradient (the multipliers of the inactive columns) + solves (the equality-constrained solve of each step) + factor (Cholesky updates as columns enter and leave) + rest. Add = the new column's Gram row; keep best = copying the best mixture's types each time ub improves.</p>
+<h3>Inside the simplex master</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th class="nowrap">Instance</th><th class="num">Columns</th><th class="num">Working set</th><th class="num">Enter</th><th class="num">Leave</th><th class="num">Q reads</th><th class="num">Gradient</th><th class="num">Solves</th><th class="num">Factor</th></tr></thead>
+<tbody>
+<tr><td class="nowrap">KS data 1975–81, 3 goods</td><td class="num">27</td><td class="num">23</td><td class="num">1.3</td><td class="num">0.5</td><td class="num">238</td><td class="num">20 %</td><td class="num">24 %</td><td class="num">16 %</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 3 goods</td><td class="num">1,004</td><td class="num">446</td><td class="num">4.7</td><td class="num">4.2</td><td class="num">92k</td><td class="num">27 %</td><td class="num">20 %</td><td class="num">25 %</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 4 goods</td><td class="num">1,959</td><td class="num">911</td><td class="num">6.1</td><td class="num">5.6</td><td class="num">235k</td><td class="num">22 %</td><td class="num">21 %</td><td class="num">35 %</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 5 goods</td><td class="num">3,100</td><td class="num">1,378</td><td class="num">7.3</td><td class="num">6.8</td><td class="num">432k</td><td class="num">17 %</td><td class="num">23 %</td><td class="num">41 %</td></tr>
+<tr><td class="nowrap">synthetic, some cross, J = 20</td><td class="num">3,781</td><td class="num">2,351</td><td class="num">5.2</td><td class="num">4.6</td><td class="num">318k</td><td class="num">9 %</td><td class="num">34 %</td><td class="num">43 %</td></tr>
+<tr><td class="nowrap">synthetic, all cross, J = 12</td><td class="num">1,069</td><td class="num">735</td><td class="num">3.2</td><td class="num">2.5</td><td class="num">35k</td><td class="num">15 %</td><td class="num">23 %</td><td class="num">34 %</td></tr>
+<tr><td class="nowrap">synthetic, all cross, J = 16</td><td class="num">3,063</td><td class="num">1,705</td><td class="num">5.3</td><td class="num">4.8</td><td class="num">216k</td><td class="num">10 %</td><td class="num">28 %</td><td class="num">42 %</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Per column added: columns entering and leaving the working set, and Gram entries read by the gradient. The last three columns are shares of the master's time. Working set = its size at the last column.</p>
+<p>With the multipliers taken from the type rows, the gradient is 9–27 % of the master on the stored graphs, the solves 20–34 % and the factor's updates 25–43 %. The working set still churns: several columns enter and leave for each new one, and each change costs O(k²) in the solves and the factor.</p>
+<h3>Per column, as the run grows (synthetic, some cross, J = 20)</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th class="nowrap">Columns</th><th class="num">C</th><th class="num">Working set</th><th class="num">Master</th><th class="num">gradient</th><th class="num">solves</th><th class="num">Pricing</th></tr></thead>
+<tbody>
+<tr><td class="nowrap">1–378</td><td class="num">190</td><td class="num">172</td><td class="num">0.16</td><td class="num">0.04</td><td class="num">0.03</td><td class="num">1.51</td></tr>
+<tr><td class="nowrap">379–756</td><td class="num">568</td><td class="num">458</td><td class="num">0.58</td><td class="num">0.10</td><td class="num">0.09</td><td class="num">1.52</td></tr>
+<tr><td class="nowrap">757–1,134</td><td class="num">946</td><td class="num">708</td><td class="num">1.15</td><td class="num">0.16</td><td class="num">0.21</td><td class="num">1.52</td></tr>
+<tr><td class="nowrap">1,135–1,512</td><td class="num">1,324</td><td class="num">949</td><td class="num">2.12</td><td class="num">0.27</td><td class="num">0.40</td><td class="num">1.53</td></tr>
+<tr><td class="nowrap">1,513–1,890</td><td class="num">1,702</td><td class="num">1,164</td><td class="num">3.49</td><td class="num">0.38</td><td class="num">0.71</td><td class="num">1.53</td></tr>
+<tr><td class="nowrap">1,891–2,268</td><td class="num">2,080</td><td class="num">1,370</td><td class="num">5.36</td><td class="num">0.58</td><td class="num">1.22</td><td class="num">1.53</td></tr>
+<tr><td class="nowrap">2,269–2,646</td><td class="num">2,458</td><td class="num">1,557</td><td class="num">7.12</td><td class="num">0.71</td><td class="num">1.78</td><td class="num">1.54</td></tr>
+<tr><td class="nowrap">2,647–3,024</td><td class="num">2,836</td><td class="num">1,743</td><td class="num">10.76</td><td class="num">1.01</td><td class="num">2.91</td><td class="num">1.54</td></tr>
+<tr><td class="nowrap">3,025–3,402</td><td class="num">3,214</td><td class="num">1,936</td><td class="num">18.10</td><td class="num">1.61</td><td class="num">5.66</td><td class="num">1.57</td></tr>
+<tr><td class="nowrap">3,403–3,781</td><td class="num">3,593</td><td class="num">2,176</td><td class="num">48.33</td><td class="num">3.40</td><td class="num">19.62</td><td class="num">1.57</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Milliseconds per column, in tenths of the run.</p>
+<h3>The gradient step, from Q and from the type rows</h3>
+<p>Both ways of computing the multipliers, timed on the same numbers at the last column of each run. 0.1 and 0.1.1 read the Gram block; 0.1.2 uses the type rows.</p>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th class="nowrap">Instance</th><th class="num">C</th><th class="num">k</th><th class="num">Q gather, ms</th><th class="num">From the types, ms</th><th class="num">Faster</th><th class="num">Largest rel. difference</th></tr></thead>
+<tbody>
+<tr><td class="nowrap">KS data 1975–99, 3 goods</td><td class="num">1,004</td><td class="num">446</td><td class="num">0.655</td><td class="num">0.048</td><td class="num">14×</td><td class="num">6e-15</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 4 goods</td><td class="num">1,959</td><td class="num">911</td><td class="num">2.537</td><td class="num">0.093</td><td class="num">27×</td><td class="num">6e-15</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 5 goods</td><td class="num">3,100</td><td class="num">1,378</td><td class="num">6.213</td><td class="num">0.142</td><td class="num">44×</td><td class="num">7e-15</td></tr>
+<tr><td class="nowrap">synthetic, some cross, J = 20</td><td class="num">3,781</td><td class="num">2,351</td><td class="num">8.431</td><td class="num">0.167</td><td class="num">50×</td><td class="num">5e-15</td></tr>
+<tr><td class="nowrap">synthetic, all cross, J = 12</td><td class="num">1,069</td><td class="num">735</td><td class="num">0.607</td><td class="num">0.041</td><td class="num">15×</td><td class="num">1e-15</td></tr>
+<tr><td class="nowrap">synthetic, all cross, J = 16</td><td class="num">3,063</td><td class="num">1,705</td><td class="num">6.045</td><td class="num">0.113</td><td class="num">53×</td><td class="num">3e-15</td></tr>
+</tbody>
+</table>
+</div>
+<h3>A cold start</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>Step</th><th class="num">First, in a new process</th><th class="num">Again, same process</th></tr></thead>
+<tbody>
+<tr><td>import numpy, scipy, numba</td><td class="num">281 ms</td><td class="num">—</td></tr>
+<tr><td>import solver</td><td class="num">233 ms</td><td class="num">—</td></tr>
+<tr><td>Instance (KS data 1975–1981)</td><td class="num">3.9 s</td><td class="num">989 µs</td></tr>
+<tr><td>machine.describe() (nvidia-smi, CuPy import, Gurobi licence)</td><td class="num">205 ms</td><td class="num">cached</td></tr>
+<tr><td>calculate_distance (flow_cg, sparse, CPU)</td><td class="num">1.0 s</td><td class="num">3.2 ms</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">A new Python process, on the small KS data block (1975–1981), measured with numba's cache off (as at a2217ed): the first calls compile the numba functions, 4.9 s in all, once per process. With the cache on (the default since c51ccb0) later processes load the compiled code instead (<a href="#call">§2</a>). The answer is the same both times.</p>
+<h3>On the GPU</h3>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th class="nowrap">Instance</th><th>Layout</th><th class="num">Upload u</th><th class="num">Launches</th><th class="num">Kernels</th><th class="num">Back</th><th class="num">GPU sweep</th><th class="num">CPU sweep</th><th class="num">Pricing share</th><th class="num">Call</th><th class="num">Exit</th></tr></thead>
+<tbody>
+<tr><td class="nowrap">KS data 1975–81, 3 goods</td><td>sparse</td><td class="num">34</td><td class="num">59</td><td class="num">52</td><td class="num">19</td><td class="num">166</td><td class="num"><strong>4</strong></td><td class="num">63 %</td><td class="num">8.2 ms</td><td class="num">3</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 3 goods</td><td>sparse</td><td class="num">51</td><td class="num">161</td><td class="num">406</td><td class="num">34</td><td class="num">654</td><td class="num"><strong>24</strong></td><td class="num">43 %</td><td class="num">1.5 s</td><td class="num">3</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 4 goods</td><td>sparse</td><td class="num">87</td><td class="num">172</td><td class="num">805</td><td class="num">51</td><td class="num">1,118</td><td class="num"><strong>92</strong></td><td class="num">31 %</td><td class="num">7.0 s</td><td class="num">1</td></tr>
+<tr><td class="nowrap">KS data 1975–99, 5 goods</td><td>sparse</td><td class="num">61</td><td class="num">173</td><td class="num">1,478</td><td class="num">49</td><td class="num">1,762</td><td class="num"><strong>298</strong></td><td class="num">26 %</td><td class="num">21.8 s</td><td class="num">1</td></tr>
+<tr><td class="nowrap">synthetic, some cross, J = 20</td><td>sparse</td><td class="num">88</td><td class="num">150</td><td class="num">1,444</td><td class="num">94</td><td class="num">1,779</td><td class="num"><strong>1,536</strong></td><td class="num">15 %</td><td class="num">43.9 s</td><td class="num">1</td></tr>
+<tr><td class="nowrap">synthetic, all cross, J = 12</td><td>dense</td><td class="num">42</td><td class="num">149</td><td class="num">381</td><td class="num">299</td><td class="num"><strong>873</strong></td><td class="num">877</td><td class="num">49 %</td><td class="num">1.9 s</td><td class="num">3</td></tr>
+<tr><td class="nowrap">synthetic, all cross, J = 16</td><td>dense</td><td class="num">81</td><td class="num">216</td><td class="num">1,110</td><td class="num">500</td><td class="num"><strong>1,909</strong></td><td class="num">21,101</td><td class="num">26 %</td><td class="num">22.5 s</td><td class="num">1</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Microseconds per sweep with GPU pricing (GPU: NVIDIA GeForce RTX 5090 (32,607 MiB), solver 0.1.2), averaged over a whole run: copying u to the GPU, issuing the kernel launches (host time), waiting for the kernels, and copying the path back and backtracking it. CPU sweep: the same instance's pricing on one core (the CPU profile above). Pricing share and call: the whole run with GPU pricing; the master is the same CPU code in both.</p>
+<h3>What the profile says</h3>
+<ol class="steps">
+<li><p><strong>0.1.2 is 2.1–6.8× faster than 0.1.1</strong> on the runs that both certify, with distances that differ by at most 1e-11; KS data 1975–99, 5 goods, synthetic, some cross, J = 20 and synthetic, all cross, J = 16 now certify within the cap. The multipliers, the step that changed most, are 14–53× faster.</p></li>
+<li><p><strong>The master is still most of the time</strong> on stored graphs (85–91 %), now in O(k²) work per change of the working set: one backward pass per step and the factor's updates. Several columns enter and leave for each new one, so the next gain is fewer changes per new column. The <code>enter_only</code> option (d6b98dd, off by default) does that: only the priced column enters.</p></li>
+<li><p><strong>The GPU pays on dense designs, not on the KS data.</strong> On the KS data 1975–99 (3 goods) a GPU sweep takes 654 µs, of which 567 µs is issuing and waiting for the 25 layer kernels, against 24 µs for the whole sweep on one CPU core. That is why <code>device="auto"</code> keeps stored graphs below two million arcs, and dense layouts below J = 13, on the CPU (§4).</p></li>
+<li><p><strong>Fewer master solves</strong>: several columns per sweep (the best path through each budget placed last).</p></li>
+<li><p><strong>The cold start</strong> (4.9 s of compilation per process, cache off) matters only for many short calls in fresh processes. numba's disk cache, on since c51ccb0, removes it after the first run; numba compiles again when a kernel's file changes, when numba is upgraded, or on another CPU.</p></li>
+</ol>
+
+<footer>
+  SARP-RUM Distance Solvers · sarp-rum-solver, solver/. Measured on an AMD Ryzen 9 9950X (numba on one thread) and an NVIDIA RTX 5090 (32 GB). The profile comes from <code>analysis/profile_flow_cg.py</code>, the device measurement of §4 from <code>analysis/device_rule.py</code>; both scripts and their records (<code>results/profile_flow_cg*.json</code>, <code>results/device_rule.json</code>) are in the repository at commit 5ea6c7d. The same reference in brief: <code>solver/README.md</code>.
+</footer>
+</main>
+</div>
+</div>
+</body>
+</html>

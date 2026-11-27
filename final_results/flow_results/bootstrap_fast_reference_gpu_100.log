@@ -1,0 +1,3 @@
+J_N 165.9808 (55.3269 as published), tau 0.059424; tightened 515.6495
+decisions as in ../results/scd_method_ks3_keep_all_100.json: True (p 0.580 vs 0.580)
+p = 0.580; ends {'distance': 42, 'priced': 0, 'lb': 58, 'repeat': 0}; times start_workers 0.06, compile 0.51, setup_and_pihat 0.31, J_N 0.98, tau_set 0.35, tau 0.61, tightened 0.36, draws_pihat 0.06, write_warm_start 0.01, bootstrap_loop 20.96, stop_workers 0.23, total 24.44

@@ -1,0 +1,2 @@
+J_N 165.9808 (55.3269 as published), tau 0.059424; tightened 515.6495
+p = 0.501; ends {'distance': 499, 'priced': 0, 'lb': 501, 'repeat': 0}; times start_workers 0.06, compile 0.30, setup_and_pihat 0.33, J_N 0.20, tau_set 0.47, tau 0.87, tightened 0.07, draws_pihat 0.60, write_warm_start 0.00, bootstrap_loop 3.00, stop_workers 0.23, total 6.12

@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SARP-RUM Speed-ups</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="SCD's exact bootstrap test against ours on one machine and the same draws (KS data 1975-1999, 3 goods): where each spends its time, the speed-ups behind the difference, and why none changes the result.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-2: #eaeef3;
+  --ink: #16202b;
+  --ink-2: #4a5667;
+  --ink-3: #737f8f;
+  --rule: #d6dce4;
+  --gpu: #1b5aad;
+  --gpu-soft: #e2ebf8;
+  --cpu: #1e7352;
+  --cpu-soft: #def0e7;
+  --old: #96580b;
+  --old-soft: #f8ecd8;
+  --link: #1b5aad;
+  --code-bg: #edf1f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0e1318;
+    --surface: #161c23;
+    --surface-2: #1d252e;
+    --ink: #e1e7ee;
+    --ink-2: #a2adba;
+    --ink-3: #7d8998;
+    --rule: #2b3541;
+    --gpu: #7cb0f3;
+    --gpu-soft: #172a42;
+    --cpu: #63c89d;
+    --cpu-soft: #132b20;
+    --old: #e5ab5a;
+    --old-soft: #302410;
+    --link: #7cb0f3;
+    --code-bg: #1c242d;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1318;
+  --surface: #161c23;
+  --surface-2: #1d252e;
+  --ink: #e1e7ee;
+  --ink-2: #a2adba;
+  --ink-3: #7d8998;
+  --rule: #2b3541;
+  --gpu: #7cb0f3;
+  --gpu-soft: #172a42;
+  --cpu: #63c89d;
+  --cpu-soft: #132b20;
+  --old: #e5ab5a;
+  --old-soft: #302410;
+  --link: #7cb0f3;
+  --code-bg: #1c242d;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 16px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.6 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+a { color: var(--link); text-underline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 3px; }
+code, pre { font-family: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace; }
+code { font-size: .88em; background: var(--code-bg); padding: .08em .32em; border-radius: 4px; }
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin: 0;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.55;
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+.cm { color: var(--ink-3); }
+h1, h2, h3, h4 {
+  font-family: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
+  line-height: 1.2;
+  margin: 0;
+  text-wrap: balance;
+}
+h1 { font-size: clamp(2rem, 4.2vw, 2.7rem); font-weight: 600; letter-spacing: -.01em; }
+h2 {
+  font-size: 1.55rem;
+  font-weight: 600;
+  margin: 56px 0 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+h2 .num { font-family: "IBM Plex Mono", monospace; font-size: .8em; color: var(--ink-3); font-weight: 500; margin-right: .35em; }
+h3 { font-size: 1.18rem; font-weight: 600; }
+h4 {
+  font-size: .76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--ink-2);
+  margin: 18px 0 6px;
+}
+p, li { max-width: 72ch; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.3em; }
+li { margin: 4px 0; }
+
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header.top { padding: 40px 0 4px; }
+.eyebrow { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--ink-2); letter-spacing: .02em; margin: 0 0 10px; }
+.lede { font-size: 1.1rem; color: var(--ink-2); max-width: 66ch; margin: 14px 0 0; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+nav.toc { font-size: 14px; }
+nav.toc h4 { margin-top: 0; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 1px; }
+nav.toc li { margin: 0; }
+nav.toc a { display: block; padding: 4px 8px; border-radius: 4px; color: var(--ink-2); text-decoration: none; }
+nav.toc a:hover { background: var(--surface-2); color: var(--ink); }
+@media (min-width: 1100px) {
+  .layout { grid-template-columns: 200px minmax(0, 1fr); gap: 40px; }
+  nav.toc { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; padding-top: 6px; }
+}
+@media (max-width: 1099px) {
+  nav.toc { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 10px 0; }
+  nav.toc ol { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+}
+main { min-width: 0; max-width: 880px; padding-bottom: 72px; }
+
+/* summary rows */
+.facts-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  margin: 22px 0 0;
+}
+.facts-row div { padding: 10px 14px 10px 0; }
+.facts-row dt { font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-2); }
+.facts-row dd { margin: 2px 0 0; font-weight: 500; }
+.status { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin: 22px 0 0; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; }
+.card h3 { font-size: 1.05rem; margin: 10px 0 4px; }
+.card p { margin: 4px 0 0; font-size: 15px; }
+.pill { display: inline-block; font: 600 11.5px/1 "IBM Plex Mono", monospace; padding: 5px 8px; border-radius: 999px; letter-spacing: .02em; }
+.pill-ok { background: var(--cpu-soft); color: var(--cpu); }
+.pill-plan { background: var(--old-soft); color: var(--old); }
+
+/* figures */
+figure { margin: 22px 0; }
+.fig-frame { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; overflow-x: auto; }
+svg.dia { display: block; width: 100%; min-width: 780px; height: auto; color: var(--ink); }
+figcaption { font-size: 14px; color: var(--ink-2); margin-top: 8px; max-width: 76ch; }
+.dia text { fill: var(--ink); font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 12.5px; }
+.dia .t-title { font-family: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 14.5px; }
+.dia .t-mono { font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-size: 12px; }
+.dia .t-monob { font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-size: 12.5px; font-weight: 600; }
+.dia .t-sm { font-size: 11.5px; fill: var(--ink-2); }
+.dia .t-xs { font-size: 10.5px; fill: var(--ink-2); }
+.dia .t-gpu { fill: var(--gpu); font-weight: 600; font-size: 12px; }
+.dia .t-cpu { fill: var(--cpu); font-weight: 600; font-size: 12px; }
+.dia .t-old { fill: var(--old); font-weight: 600; font-size: 12px; }
+.dia .box { fill: var(--surface); stroke: var(--rule); stroke-width: 1.2; }
+.dia .box-new { fill: var(--surface); stroke: var(--ink); stroke-width: 1.8; }
+.dia .box-gpu { fill: var(--gpu-soft); stroke: var(--gpu); stroke-width: 1.2; }
+.dia .box-cpu { fill: var(--cpu-soft); stroke: var(--cpu); stroke-width: 1.2; }
+.dia .box-old { fill: var(--old-soft); stroke: var(--old); stroke-width: 1.3; stroke-dasharray: 6 4; }
+.dia .box-tray { fill: var(--surface-2); stroke: var(--rule); stroke-width: 1; }
+.dia .chip { fill: var(--surface); stroke: var(--rule); stroke-width: 1; }
+.dia .arrow { stroke: var(--ink-2); stroke-width: 1.4; fill: none; }
+.dia .arrow-dash { stroke: var(--ink-2); stroke-width: 1.3; fill: none; stroke-dasharray: 5 4; }
+.dia .ah { fill: var(--ink-2); }
+.dia .tick { stroke: var(--ink-2); stroke-width: 1.4; }
+.dia .bar-32 { fill: var(--gpu); }
+.dia .bar-big { fill: var(--gpu-soft); stroke: var(--gpu); stroke-width: 1; stroke-dasharray: 3 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 18px; height: 12px; border-radius: 3px; display: inline-block; }
+.sw-new { background: var(--surface); border: 1.8px solid var(--ink); }
+.sw-old { background: var(--old-soft); border: 1.4px dashed var(--old); }
+.sw-gpu { background: var(--gpu-soft); border: 1.2px solid var(--gpu); }
+.sw-cpu { background: var(--cpu-soft); border: 1.2px solid var(--cpu); }
+.sw-32 { background: var(--gpu); }
+.sw-big { background: var(--gpu-soft); border: 1px dashed var(--gpu); }
+
+/* tables */
+.tbl-wrap { overflow-x: auto; margin: 14px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  border-bottom: 1.5px solid var(--ink-3);
+  padding: 6px 14px 6px 0;
+  white-space: nowrap;
+}
+td { border-bottom: 1px solid var(--rule); padding: 7px 14px 7px 0; vertical-align: top; }
+td.num, th.num { text-align: right; }
+td.nowrap { white-space: nowrap; }
+.fast { font-weight: 600; }
+.capped { color: var(--old); }
+tr.group td { padding-top: 14px; font-weight: 600; color: var(--ink-2); font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--rule); }
+.flag { font-family: "IBM Plex Mono", monospace; font-weight: 600; white-space: nowrap; }
+
+/* method cards */
+.method { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 22px; margin: 18px 0; }
+.method-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.method-head h3 code { font-size: 1.12em; background: none; padding: 0; }
+.tag { font: 500 11.5px/1 "IBM Plex Mono", monospace; padding: 5px 7px; border-radius: 4px; border: 1px solid var(--rule); color: var(--ink-2); white-space: nowrap; }
+.tag-gpu { background: var(--gpu-soft); color: var(--gpu); border-color: transparent; }
+.tag-cpu { background: var(--cpu-soft); color: var(--cpu); border-color: transparent; }
+.paper { margin-left: auto; font-size: 13px; color: var(--ink-2); }
+.method .lede-m { margin: 10px 0 4px; color: var(--ink-2); }
+dl.kv { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 18px; margin: 14px 0 6px; }
+@media (min-width: 700px) { dl.kv { grid-template-columns: 124px minmax(0, 1fr); } }
+dl.kv dt { font-weight: 600; font-size: 13.5px; color: var(--ink-2); padding-top: 1px; }
+dl.kv dd { margin: 0 0 9px; max-width: 70ch; }
+.calls { display: grid; gap: 10px; margin-top: 8px; }
+.calls h4 { margin: 8px 0 4px; }
+.watch { margin: 14px 0 0; font-size: 15px; }
+.watch strong { color: var(--old); }
+
+.steps { counter-reset: step; list-style: none; padding: 0; }
+.steps > li { counter-increment: step; position: relative; padding-left: 2.2em; margin: 14px 0; max-width: none; }
+.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: .05em;
+  font: 600 13px/1.6em "IBM Plex Mono", monospace;
+  width: 1.6em; height: 1.6em; text-align: center;
+  border-radius: 50%; background: var(--surface-2); color: var(--ink);
+}
+.steps > li > p { max-width: 70ch; }
+.note { color: var(--ink-2); font-size: 14.5px; }
+footer { border-top: 1px solid var(--rule); margin-top: 48px; padding-top: 14px; font-size: 13.5px; color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+/* the pages share one header bar */
+nav.site { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 14px 0 12px; border-bottom: 1px solid var(--rule); font-size: 14px; }
+nav.site .brand { font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-weight: 600; font-size: 13.5px; color: var(--ink); text-decoration: none; margin-right: 14px; }
+nav.site a.pg { color: var(--ink-2); text-decoration: none; padding: 4px 10px; border-radius: 4px; }
+nav.site a.pg:hover { background: var(--surface-2); color: var(--ink); }
+nav.site a.pg[aria-current="page"] { color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); font-weight: 500; }
+nav.site .gh { margin-left: auto; color: var(--ink-2); font-size: 13.5px; text-decoration: none; }
+nav.site .gh:hover { color: var(--link); text-decoration: underline; }
+nav.site + header.top { padding-top: 28px; }
+/* this repository */
+var.hat { font-family: Cambria, "Times New Roman", "STIX Two Text", serif; font-style: normal; }
+.dia var.hat { font-family: inherit; }
+td.bar { min-width: 140px; }
+.share { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--surface-2); min-width: 120px; }
+.share i { display: block; height: 100%; }
+.share .s-master { background: var(--cpu); }
+.share .s-price { background: var(--gpu); }
+.share .s-other { background: var(--old); }
+.sw-master { background: var(--cpu); }
+.sw-price { background: var(--gpu); }
+.sw-other { background: var(--old); }
+</style>
+<style>
+/* this page: the two series of its chart (validated pair: orange / aqua, both themes) and a few blocks */
+:root { --series-scd: #eb6834; --series-ours: #1baf7a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --series-scd: #d95926; --series-ours: #199e70; } }
+:root[data-theme="dark"] { --series-scd: #d95926; --series-ours: #199e70; }
+.keynums { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 18px 0 6px; }
+.keynums .card { display: flex; flex-direction: column; gap: 4px; }
+.keynums .k-label { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-2); }
+.keynums .k-value { font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 1.65rem; font-weight: 600; line-height: 1.15; }
+.keynums .k-sub { font-size: 13.5px; color: var(--ink-2); }
+.terms { margin: 10px 0 0; }
+.same { color: var(--ink-3); font-family: "IBM Plex Mono", monospace; font-size: 12.5px; white-space: nowrap; }
+.differs { color: var(--ink); font-family: "IBM Plex Mono", monospace; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+td.sub { padding-left: 1.1em; color: var(--ink-2); }
+.chart-frame { position: relative; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; overflow-x: auto; }
+svg.chart { display: block; width: 100%; min-width: 640px; height: auto; color: var(--ink); touch-action: pan-y; }
+svg.chart:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+.chart text { fill: var(--ink-2); font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 12px; }
+.chart .t-lab { fill: var(--ink); font-weight: 600; font-size: 12.5px; }
+.chart .t-axis { font-variant-numeric: tabular-nums; }
+.chart .grid { stroke: var(--rule); stroke-width: 1; }
+.chart .base { stroke: var(--ink-3); stroke-width: 1; }
+.chart .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .ln-scd { stroke: var(--series-scd); }
+.chart .ln-ours { stroke: var(--series-ours); }
+.chart .dot { stroke: var(--surface); stroke-width: 2; }
+.chart .dot-scd { fill: var(--series-scd); }
+.chart .dot-ours { fill: var(--series-ours); }
+.chart .xhair { stroke: var(--ink-3); stroke-width: 1; }
+.chart .hit { fill: transparent; cursor: crosshair; }
+.lkey { display: inline-block; width: 18px; height: 0; border-top: 2px solid; border-radius: 1px; }
+.lkey-scd { border-color: var(--series-scd); }
+.lkey-ours { border-color: var(--series-ours); }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; font-size: 13px; line-height: 1.45; box-shadow: 0 2px 10px rgba(0, 0, 0, .12); min-width: 210px; z-index: 2; }
+.tip .tip-h { font-size: 12px; color: var(--ink-2); margin-bottom: 4px; }
+.tip .tip-row { display: flex; align-items: baseline; gap: 8px; }
+.tip strong { font-variant-numeric: tabular-nums; }
+.tip .tip-n { color: var(--ink-2); }
+details.tview { margin-top: 10px; }
+details.tview summary { cursor: pointer; color: var(--link); font-size: 14px; }
+details.tview .tbl-wrap { max-height: 360px; overflow: auto; }
+.formula { font-family: "IBM Plex Mono", monospace; font-size: 14px; background: var(--code-bg); border-radius: 6px; padding: 10px 12px; overflow-x: auto; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="site" aria-label="Pages">
+  <a class="brand" href="understanding.html">sarp-rum-solver</a>
+  <a class="pg" href="understanding.html">Understanding</a>
+  <a class="pg" href="plan.html">Plan</a>
+  <a class="pg" href="solver.html">Solvers</a>
+  <a class="pg" href="speedup.html" aria-current="page">Speed-ups</a>
+  <a class="gh" href="https://github.com/mingxiz/sarp-rum-solver">Source on GitHub</a>
+</nav>
+<header class="top">
+  <p class="eyebrow">sarp-rum-solver · analysis/ · KS data 1975–1999, 3 goods (J = 25)</p>
+  <h1>SARP-RUM Speed-ups</h1>
+  <p class="lede">Kitamura and Stoye's bootstrap test of the random utility model, as Smeulders, Cherchye and De Rock
+  (SCD) run it for their Table II, here on one machine and the same 100 bootstrap draws. SCD's exact method takes
+  <!--SCD_WHOLE--> from start to p-value; ours takes <!--OURS_WHOLE--> on 16 CPU processes, and
+  <!--GPU_WHOLE--> with its pricing on the GPU. All reach the same decision on every draw. On all 1,000 draws of
+  their test, ours takes <!--OURS_WHOLE_1000-->; SCD's method, projected from its first 100 draws, would take
+  <!--SCD_1000_HOURS--> hours on this machine (SCD publish 58,225 s for its loop on theirs). This page shows where each
+  method spends its time, the changes behind the difference, why none of them can change the result, and why the GPU
+  does not help on this instance.</p>
+  <dl class="facts-row">
+    <div><dt>Instance</dt><dd>J = 25 years, I = 715 patches, N = 26,341 households</dd></div>
+    <div><dt>Test</dt><dd>J<sub>N</sub>, τ, 1,000 tightening types, 100 draws (ours also all 1,000), SCD's stops</dd></div>
+    <div><dt>Machine</dt><dd>AMD Ryzen 9 9950X, 16 cores; NVIDIA RTX 5090; Gurobi 13</dd></div>
+    <div><dt>SCD's method</dt><dd><!--SCD_WHOLE--> whole test</dd></div>
+    <div><dt>Ours</dt><dd><!--OURS_WHOLE--> whole test (GPU pricing: <!--GPU_WHOLE-->)</dd></div>
+  </dl>
+</header>
+<div class="layout">
+<nav class="toc" aria-label="Sections">
+  <h4>On this page</h4>
+  <ol>
+    <li><a href="#summary">1 Summary</a></li>
+    <li><a href="#test">2 The test, step by step</a></li>
+    <li><a href="#compare">3 SCD's method against ours</a></li>
+    <li><a href="#methods">4 The speed-ups</a></li>
+    <li><a href="#results">5 How they add up</a></li>
+    <li><a href="#published">6 SCD's published time</a></li>
+    <li><a href="#device">7 CPU or GPU</a></li>
+    <li><a href="#next">8 Next steps</a></li>
+    <li><a href="#review">9 For review</a></li>
+  </ol>
+</nav>
+<main>
+
+<h2 id="summary"><span class="num">1</span>Summary</h2>
+<p>Both methods run the same test on the same machine: the same data, the same estimator, the same τ, the same 1,000
+tightening types, and the same first 100 bootstrap draws (drawn in SCD's order, from numpy's random numbers). They
+differ only in how each distance is solved. Ours was also run on all 1,000 draws of SCD's Table II test (the second
+table).</p>
+<!--KEYNUMS-->
+<!--T_SUMMARY-->
+<!--T_SUMMARY_1000-->
+<h4>Where the difference comes from</h4>
+<!--WHY-->
+<h4>Terms</h4>
+<dl class="kv terms">
+  <dt>Whole test</dt><dd>Everything from reading the data to the p-value: every step of section 2, compiling the
+  numba code and starting the worker processes included.</dd>
+  <dt>Bootstrap loop</dt><dd>The last step alone: one distance solve per bootstrap draw. SCD's code times only this
+  step, so their published time is a loop time.</dd>
+  <dt>Draw</dt><dd>One bootstrap replication: re-estimate π̂ on resampled households, recenter it, and solve its
+  distance to the rational mixtures, J*.</dd>
+  <dt>Step</dt><dd>One round of column generation inside a solve: price one rational type, then solve the master
+  with it.</dd>
+  <dt>Shared steps</dt><dd>The steps both methods run with the same code: π̂, τ, the tightening set, the draws'
+  π̂*. Section 4's speed-ups for them apply to both runs.</dd>
+</dl>
+
+<h2 id="test"><span class="num">2</span>The test, step by step</h2>
+<p>The test asks whether the households' choices (π̂, the share of households on each patch of each year's budget)
+are close enough to a mixture of rational types: preference orders that choose consistently across the 25 years.
+SCD's code (<code>existing_methods/scd_test.py</code>, ported step by step from their C++) runs:</p>
+<ol class="steps">
+  <li><p><strong>π̂</strong>: KS's endogenous series estimator on the households of each year. <span class="same">shared</span></p></li>
+  <li><p><strong>J<sub>N</sub></strong>: N times the squared distance from π̂ to the cone of rational mixtures, by
+  column generation. <span class="differs">differs</span></p></li>
+  <li><p><strong>τ</strong>, the tightening: from the variance of 1,000 re-estimates of π̂, each on households redrawn
+  within each year. <span class="same">shared</span></p></li>
+  <li><p><strong>The tightening set</strong>: 1,000 random rational types; π̂ is shifted by τ times their mean
+  column (SCD's Lemma 2). <span class="same">shared</span> Then <strong>the tightened solve</strong>: the distance
+  at the shifted π̂, whose solution centers the draws. <span class="differs">differs</span></p></li>
+  <li><p><strong>The bootstrap</strong>: for each draw m, a re-estimate π̂*(m) on redrawn households
+  <span class="same">shared</span>, recentered on the tightened solution, and its distance J* by column
+  generation, ended by SCD's stops. <span class="differs">differs</span></p></li>
+  <li><p><strong>p</strong>: the share of draws with J* ≥ J<sub>N</sub>. <span class="same">shared</span></p></li>
+</ol>
+<p>Column generation alternates two parts until a stop test ends it. The <strong>master</strong> finds the best
+mixture of the rational types found so far: a least-squares problem over the stored columns. The
+<strong>pricing</strong> finds the rational type that the master's residual scores highest, which enters as a new
+column. A draw needs only one bit: whether J* ≥ J<sub>N</sub>. SCD therefore end a draw early once its distance is
+below J<sub>N</sub>: their upper-bound stop.</p>
+<!--FIG_LOOP-->
+
+<h2 id="compare"><span class="num">3</span>SCD's method against ours</h2>
+<p>Both runs are timed piece by piece (<code>analysis/profile_compare.py</code>). SCD's method: their pricing (a
+best-insertion heuristic, then their integer program in Gurobi on 16 threads, standing in for their CPLEX),
+every column kept for the later draws, their stops. Ours: <code>analysis/bootstrap_fast.py</code> on 16 worker
+processes. Each timed run reproduces its untimed run draw for draw<!--TIMER_NOTE-->.</p>
+<h4>The whole test, step by step</h4>
+<!--T_STEPS-->
+<!--STEPS_NOTE-->
+<h4>One draw after another</h4>
+<!--FIG_DRAWS-->
+<h4>Inside the bootstrap loop</h4>
+<!--T_LOOP_CMP-->
+<!--LOOP_NOTE-->
+<h4>One column-generation step</h4>
+<!--T_STEP_COST-->
+<!--DECOMP-->
+<h4>What differs, and what is the same</h4>
+<!--DIFFS-->
+
+<h2 id="methods"><span class="num">4</span>The speed-ups</h2>
+<p>Each card says what changes, why the test's answer cannot change, and what it measured. All are built. The first
+four act on the distance solves, in <code>analysis/bootstrap_fast.py</code> (the first also as an option of the
+solver). The next three act on the shared steps, in <code>existing_methods/scd_test.py</code>, so SCD's method uses
+them too; the last, numba's disk cache, shortens every run's start.</p>
+<h3>In the bootstrap loop</h3>
+<!--CARDS_LOOP-->
+<h3>Around the loop: the shared steps and the start</h3>
+<!--CARDS_AROUND-->
+
+<h2 id="results"><span class="num">5</span>How they add up</h2>
+<h4>From SCD's method to ours, on the same 100 draws</h4>
+<p>First the algorithm: our pricing (an exact longest path instead of their heuristic and integer program), the
+enter-only master, the lower-bound stop and the fixed warm start, still in one process. Then the draws on parallel
+processes. Section 3 splits the first factor into the number of steps and the cost of a step.</p>
+<!--T_PATH-->
+<h4>The built pipeline, <code>analysis/bootstrap_fast.py</code>, whole test</h4>
+<p>The steps around the loop: the shared steps made faster (section 4) and numba's disk cache, on the same 100
+draws.</p>
+<!--T_FAST-->
+<!--FAST_NOTE-->
+
+<h2 id="published"><span class="num">6</span>SCD's published time</h2>
+<!--PUBLISHED-->
+
+<h2 id="device"><span class="num">7</span>CPU or GPU</h2>
+<p>In <code>flow_cg</code> the GPU only prices: the master, the π̂ re-estimates, τ and the tightening set run on
+the CPU whatever the device. <code>device="auto"</code> picks where the pricing sweep runs from the graph's size
+(<code>solver/defaults.py</code>): the CPU for a stored graph below 2,000,000 arcs, and in the dense layout below
+J = 13 budgets; the GPU above. This instance's graph has <!--NODES--> nodes in <!--N_LAYERS--> layers and
+<!--ARCS--> arcs, so the solver prices it on the CPU. Nodes per layer, from the empty set (layer 0) to all 25
+years placed: <!--LAYERS-->. The widest layer holds <!--WIDEST-->.</p>
+<p>To document the GPU on this test anyway, <code>bootstrap_fast.py --device=gpu</code> prices every call on the
+GPU. Only one process may use the GPU, so the draws are solved one after another in that process, while the 16
+workers still re-estimate π̂ on the CPU. It reaches the same J*, stop and columns as the CPU on every draw:</p>
+<!--T_DEVICE-->
+<p>A GPU call takes <!--SWEEP_GPU-->, <!--CALL_RATIO--> times the <!--SWEEP_CPU--> of a CPU core. A sweep's work
+(21,281 arcs) is tiny, so the call's time is its fixed cost: one kernel launch per layer, 25 in all, each with at
+most 51 busy threads, then the copies of the result back to the host for the backtrack. The rest of the loop costs
+about the same either way (<!--REST_CPU--> and <!--REST_GPU-->).</p>
+<h4>Why not 16 CPU processes with GPU pricing</h4>
+<p>The masters could stay on the 16 processes and send their pricing calls to the one process that holds the GPU.
+The data are small (a residual of 715 numbers in, 25 patch rows out), so the transfer is not the problem. The GPU
+becomes a queue: the loop's calls pass through it one at a time, so they take at least <!--GPU_QUEUE--> however
+many processes feed it, plus a round trip between processes for each call. The 16 processes would mostly wait.</p>
+<h4>What would make the GPU pay</h4>
+<p>Batching. All draws share the graph and only the residual differs, so one call could price every draw that is
+waiting: one launch for the whole sweep (each layer fits in one thread block), one thread block per draw, and the
+backtrack on the GPU. The draws would advance in lockstep, with their masters on the CPU processes. On this
+instance that saves at most the pricing share of the loop (<!--PRICE_SHARE--> in one process). It pays on graphs
+about 100 times larger, where a single GPU sweep already beats the CPU (the device rule's 2,000,000 arcs, measured
+by <code>analysis/device_rule.py</code> at commit 5ea6c7d). Section 8 lists it as a design.</p>
+
+<h2 id="next"><span class="num">8</span>Next steps</h2>
+<!--NEXT-->
+<div class="method">
+  <div class="method-head"><h3>Batched sweep</h3><span class="pill pill-plan">design</span><span class="tag tag-cpu">CPU</span><span class="tag tag-gpu">GPU</span></div>
+  <p class="lede-m">One call prices the residuals of many draws at once.</p>
+  <dl class="kv">
+    <dt>How</dt><dd>The draws that are in a column-generation step advance together; one pricing call takes all
+    their residual vectors. On the GPU one launch then sweeps the whole graph for every draw, one thread block per
+    draw, so the call's fixed cost (section 7) is shared by all of them. On the CPU the batch spreads over cores in one
+    numba call, in place of separate processes.</dd>
+    <dt>Gain</dt><dd>On this instance at most the pricing share of the loop (section 7). It makes the GPU worthwhile
+    in the bootstrap where a single sweep is already faster there: stored graphs above 2,000,000 arcs, dense layouts
+    from J = 13.</dd>
+  </dl>
+</div>
+<div class="method">
+  <div class="method-head"><h3>Master in one compiled function</h3><span class="pill pill-plan">design</span><span class="tag tag-cpu">CPU</span></div>
+  <p class="lede-m">The enter-only step (Cholesky add, ratio steps) as a single numba function.</p>
+  <dl class="kv">
+    <dt>How</dt><dd>Entering the column, the ratio steps and the Cholesky updates run in compiled code, with no
+    Python between them.</dd>
+    <dt>Gain</dt><dd><!--MASTER_GAIN--></dd>
+  </dl>
+</div>
+
+<h2 id="review"><span class="num">9</span>For review</h2>
+<ol>
+  <li>SCD's method with 1,000 draws (section 6): CPU only, an estimated <!--SCD_1000_HOURS--> hours; to run when
+  the machine is free.</li>
+  <li>Make <code>enter_only</code> the default for <code>flow_cg</code>? It halved a distance solve on this
+  instance with the same certified bracket (section 4), and the tests pass. It is measured on J = 25 with 3 goods
+  only; 4 and 5 goods should be checked first.</li>
+  <li>Keep the bootstrap in <code>analysis/</code>, so the solver stays distance-only, or give the package a
+  bootstrap entry point built on <code>bootstrap_fast.py</code>?</li>
+  <li>Build the batched sweep (CPU and GPU) next?</li>
+  <li>Keep the device rule as it is: it already routes by graph size, which is node density.</li>
+</ol>
+<h4>Reproduce</h4>
+<!--REPRODUCE-->
+<footer><!--FOOTER--></footer>
+</main>
+</div>
+</div>
+<!--CHART_JS-->
+</body>
+</html>

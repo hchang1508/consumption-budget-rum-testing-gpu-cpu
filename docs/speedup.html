@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SARP-RUM Speed-ups</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="SCD's exact bootstrap test against ours on one machine and the same draws (KS data 1975-1999, 3 goods): where each spends its time, the speed-ups behind the difference, and why none changes the result.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-2: #eaeef3;
+  --ink: #16202b;
+  --ink-2: #4a5667;
+  --ink-3: #737f8f;
+  --rule: #d6dce4;
+  --gpu: #1b5aad;
+  --gpu-soft: #e2ebf8;
+  --cpu: #1e7352;
+  --cpu-soft: #def0e7;
+  --old: #96580b;
+  --old-soft: #f8ecd8;
+  --link: #1b5aad;
+  --code-bg: #edf1f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0e1318;
+    --surface: #161c23;
+    --surface-2: #1d252e;
+    --ink: #e1e7ee;
+    --ink-2: #a2adba;
+    --ink-3: #7d8998;
+    --rule: #2b3541;
+    --gpu: #7cb0f3;
+    --gpu-soft: #172a42;
+    --cpu: #63c89d;
+    --cpu-soft: #132b20;
+    --old: #e5ab5a;
+    --old-soft: #302410;
+    --link: #7cb0f3;
+    --code-bg: #1c242d;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1318;
+  --surface: #161c23;
+  --surface-2: #1d252e;
+  --ink: #e1e7ee;
+  --ink-2: #a2adba;
+  --ink-3: #7d8998;
+  --rule: #2b3541;
+  --gpu: #7cb0f3;
+  --gpu-soft: #172a42;
+  --cpu: #63c89d;
+  --cpu-soft: #132b20;
+  --old: #e5ab5a;
+  --old-soft: #302410;
+  --link: #7cb0f3;
+  --code-bg: #1c242d;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 16px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.6 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+a { color: var(--link); text-underline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 3px; }
+code, pre { font-family: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace; }
+code { font-size: .88em; background: var(--code-bg); padding: .08em .32em; border-radius: 4px; }
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin: 0;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.55;
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+.cm { color: var(--ink-3); }
+h1, h2, h3, h4 {
+  font-family: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
+  line-height: 1.2;
+  margin: 0;
+  text-wrap: balance;
+}
+h1 { font-size: clamp(2rem, 4.2vw, 2.7rem); font-weight: 600; letter-spacing: -.01em; }
+h2 {
+  font-size: 1.55rem;
+  font-weight: 600;
+  margin: 56px 0 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+h2 .num { font-family: "IBM Plex Mono", monospace; font-size: .8em; color: var(--ink-3); font-weight: 500; margin-right: .35em; }
+h3 { font-size: 1.18rem; font-weight: 600; }
+h4 {
+  font-size: .76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--ink-2);
+  margin: 18px 0 6px;
+}
+p, li { max-width: 72ch; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.3em; }
+li { margin: 4px 0; }
+
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header.top { padding: 40px 0 4px; }
+.eyebrow { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--ink-2); letter-spacing: .02em; margin: 0 0 10px; }
+.lede { font-size: 1.1rem; color: var(--ink-2); max-width: 66ch; margin: 14px 0 0; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+nav.toc { font-size: 14px; }
+nav.toc h4 { margin-top: 0; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 1px; }
+nav.toc li { margin: 0; }
+nav.toc a { display: block; padding: 4px 8px; border-radius: 4px; color: var(--ink-2); text-decoration: none; }
+nav.toc a:hover { background: var(--surface-2); color: var(--ink); }
+@media (min-width: 1100px) {
+  .layout { grid-template-columns: 200px minmax(0, 1fr); gap: 40px; }
+  nav.toc { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; padding-top: 6px; }
+}
+@media (max-width: 1099px) {
+  nav.toc { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 10px 0; }
+  nav.toc ol { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+}
+main { min-width: 0; max-width: 880px; padding-bottom: 72px; }
+
+/* summary rows */
+.facts-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  margin: 22px 0 0;
+}
+.facts-row div { padding: 10px 14px 10px 0; }
+.facts-row dt { font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-2); }
+.facts-row dd { margin: 2px 0 0; font-weight: 500; }
+.status { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin: 22px 0 0; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; }
+.card h3 { font-size: 1.05rem; margin: 10px 0 4px; }
+.card p { margin: 4px 0 0; font-size: 15px; }
+.pill { display: inline-block; font: 600 11.5px/1 "IBM Plex Mono", monospace; padding: 5px 8px; border-radius: 999px; letter-spacing: .02em; }
+.pill-ok { background: var(--cpu-soft); color: var(--cpu); }
+.pill-plan { background: var(--old-soft); color: var(--old); }
+
+/* figures */
+figure { margin: 22px 0; }
+.fig-frame { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; overflow-x: auto; }
+svg.dia { display: block; width: 100%; min-width: 780px; height: auto; color: var(--ink); }
+figcaption { font-size: 14px; color: var(--ink-2); margin-top: 8px; max-width: 76ch; }
+.dia text { fill: var(--ink); font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 12.5px; }
+.dia .t-title { font-family: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 14.5px; }
+.dia .t-mono { font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-size: 12px; }
+.dia .t-monob { font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-size: 12.5px; font-weight: 600; }
+.dia .t-sm { font-size: 11.5px; fill: var(--ink-2); }
+.dia .t-xs { font-size: 10.5px; fill: var(--ink-2); }
+.dia .t-gpu { fill: var(--gpu); font-weight: 600; font-size: 12px; }
+.dia .t-cpu { fill: var(--cpu); font-weight: 600; font-size: 12px; }
+.dia .t-old { fill: var(--old); font-weight: 600; font-size: 12px; }
+.dia .box { fill: var(--surface); stroke: var(--rule); stroke-width: 1.2; }
+.dia .box-new { fill: var(--surface); stroke: var(--ink); stroke-width: 1.8; }
+.dia .box-gpu { fill: var(--gpu-soft); stroke: var(--gpu); stroke-width: 1.2; }
+.dia .box-cpu { fill: var(--cpu-soft); stroke: var(--cpu); stroke-width: 1.2; }
+.dia .box-old { fill: var(--old-soft); stroke: var(--old); stroke-width: 1.3; stroke-dasharray: 6 4; }
+.dia .box-tray { fill: var(--surface-2); stroke: var(--rule); stroke-width: 1; }
+.dia .chip { fill: var(--surface); stroke: var(--rule); stroke-width: 1; }
+.dia .arrow { stroke: var(--ink-2); stroke-width: 1.4; fill: none; }
+.dia .arrow-dash { stroke: var(--ink-2); stroke-width: 1.3; fill: none; stroke-dasharray: 5 4; }
+.dia .ah { fill: var(--ink-2); }
+.dia .tick { stroke: var(--ink-2); stroke-width: 1.4; }
+.dia .bar-32 { fill: var(--gpu); }
+.dia .bar-big { fill: var(--gpu-soft); stroke: var(--gpu); stroke-width: 1; stroke-dasharray: 3 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 18px; height: 12px; border-radius: 3px; display: inline-block; }
+.sw-new { background: var(--surface); border: 1.8px solid var(--ink); }
+.sw-old { background: var(--old-soft); border: 1.4px dashed var(--old); }
+.sw-gpu { background: var(--gpu-soft); border: 1.2px solid var(--gpu); }
+.sw-cpu { background: var(--cpu-soft); border: 1.2px solid var(--cpu); }
+.sw-32 { background: var(--gpu); }
+.sw-big { background: var(--gpu-soft); border: 1px dashed var(--gpu); }
+
+/* tables */
+.tbl-wrap { overflow-x: auto; margin: 14px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  border-bottom: 1.5px solid var(--ink-3);
+  padding: 6px 14px 6px 0;
+  white-space: nowrap;
+}
+td { border-bottom: 1px solid var(--rule); padding: 7px 14px 7px 0; vertical-align: top; }
+td.num, th.num { text-align: right; }
+td.nowrap { white-space: nowrap; }
+.fast { font-weight: 600; }
+.capped { color: var(--old); }
+tr.group td { padding-top: 14px; font-weight: 600; color: var(--ink-2); font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--rule); }
+.flag { font-family: "IBM Plex Mono", monospace; font-weight: 600; white-space: nowrap; }
+
+/* method cards */
+.method { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 22px; margin: 18px 0; }
+.method-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.method-head h3 code { font-size: 1.12em; background: none; padding: 0; }
+.tag { font: 500 11.5px/1 "IBM Plex Mono", monospace; padding: 5px 7px; border-radius: 4px; border: 1px solid var(--rule); color: var(--ink-2); white-space: nowrap; }
+.tag-gpu { background: var(--gpu-soft); color: var(--gpu); border-color: transparent; }
+.tag-cpu { background: var(--cpu-soft); color: var(--cpu); border-color: transparent; }
+.paper { margin-left: auto; font-size: 13px; color: var(--ink-2); }
+.method .lede-m { margin: 10px 0 4px; color: var(--ink-2); }
+dl.kv { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 18px; margin: 14px 0 6px; }
+@media (min-width: 700px) { dl.kv { grid-template-columns: 124px minmax(0, 1fr); } }
+dl.kv dt { font-weight: 600; font-size: 13.5px; color: var(--ink-2); padding-top: 1px; }
+dl.kv dd { margin: 0 0 9px; max-width: 70ch; }
+.calls { display: grid; gap: 10px; margin-top: 8px; }
+.calls h4 { margin: 8px 0 4px; }
+.watch { margin: 14px 0 0; font-size: 15px; }
+.watch strong { color: var(--old); }
+
+.steps { counter-reset: step; list-style: none; padding: 0; }
+.steps > li { counter-increment: step; position: relative; padding-left: 2.2em; margin: 14px 0; max-width: none; }
+.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: .05em;
+  font: 600 13px/1.6em "IBM Plex Mono", monospace;
+  width: 1.6em; height: 1.6em; text-align: center;
+  border-radius: 50%; background: var(--surface-2); color: var(--ink);
+}
+.steps > li > p { max-width: 70ch; }
+.note { color: var(--ink-2); font-size: 14.5px; }
+footer { border-top: 1px solid var(--rule); margin-top: 48px; padding-top: 14px; font-size: 13.5px; color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+/* the pages share one header bar */
+nav.site { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 14px 0 12px; border-bottom: 1px solid var(--rule); font-size: 14px; }
+nav.site .brand { font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-weight: 600; font-size: 13.5px; color: var(--ink); text-decoration: none; margin-right: 14px; }
+nav.site a.pg { color: var(--ink-2); text-decoration: none; padding: 4px 10px; border-radius: 4px; }
+nav.site a.pg:hover { background: var(--surface-2); color: var(--ink); }
+nav.site a.pg[aria-current="page"] { color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); font-weight: 500; }
+nav.site .gh { margin-left: auto; color: var(--ink-2); font-size: 13.5px; text-decoration: none; }
+nav.site .gh:hover { color: var(--link); text-decoration: underline; }
+nav.site + header.top { padding-top: 28px; }
+/* this repository */
+var.hat { font-family: Cambria, "Times New Roman", "STIX Two Text", serif; font-style: normal; }
+.dia var.hat { font-family: inherit; }
+td.bar { min-width: 140px; }
+.share { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--surface-2); min-width: 120px; }
+.share i { display: block; height: 100%; }
+.share .s-master { background: var(--cpu); }
+.share .s-price { background: var(--gpu); }
+.share .s-other { background: var(--old); }
+.sw-master { background: var(--cpu); }
+.sw-price { background: var(--gpu); }
+.sw-other { background: var(--old); }
+</style>
+<style>
+/* this page: the two series of its chart (validated pair: orange / aqua, both themes) and a few blocks */
+:root { --series-scd: #eb6834; --series-ours: #1baf7a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --series-scd: #d95926; --series-ours: #199e70; } }
+:root[data-theme="dark"] { --series-scd: #d95926; --series-ours: #199e70; }
+.keynums { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 18px 0 6px; }
+.keynums .card { display: flex; flex-direction: column; gap: 4px; }
+.keynums .k-label { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-2); }
+.keynums .k-value { font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 1.65rem; font-weight: 600; line-height: 1.15; }
+.keynums .k-sub { font-size: 13.5px; color: var(--ink-2); }
+.terms { margin: 10px 0 0; }
+.same { color: var(--ink-3); font-family: "IBM Plex Mono", monospace; font-size: 12.5px; white-space: nowrap; }
+.differs { color: var(--ink); font-family: "IBM Plex Mono", monospace; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+td.sub { padding-left: 1.1em; color: var(--ink-2); }
+.chart-frame { position: relative; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; overflow-x: auto; }
+svg.chart { display: block; width: 100%; min-width: 640px; height: auto; color: var(--ink); touch-action: pan-y; }
+svg.chart:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+.chart text { fill: var(--ink-2); font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 12px; }
+.chart .t-lab { fill: var(--ink); font-weight: 600; font-size: 12.5px; }
+.chart .t-axis { font-variant-numeric: tabular-nums; }
+.chart .grid { stroke: var(--rule); stroke-width: 1; }
+.chart .base { stroke: var(--ink-3); stroke-width: 1; }
+.chart .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .ln-scd { stroke: var(--series-scd); }
+.chart .ln-ours { stroke: var(--series-ours); }
+.chart .dot { stroke: var(--surface); stroke-width: 2; }
+.chart .dot-scd { fill: var(--series-scd); }
+.chart .dot-ours { fill: var(--series-ours); }
+.chart .xhair { stroke: var(--ink-3); stroke-width: 1; }
+.chart .hit { fill: transparent; cursor: crosshair; }
+.lkey { display: inline-block; width: 18px; height: 0; border-top: 2px solid; border-radius: 1px; }
+.lkey-scd { border-color: var(--series-scd); }
+.lkey-ours { border-color: var(--series-ours); }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; font-size: 13px; line-height: 1.45; box-shadow: 0 2px 10px rgba(0, 0, 0, .12); min-width: 210px; z-index: 2; }
+.tip .tip-h { font-size: 12px; color: var(--ink-2); margin-bottom: 4px; }
+.tip .tip-row { display: flex; align-items: baseline; gap: 8px; }
+.tip strong { font-variant-numeric: tabular-nums; }
+.tip .tip-n { color: var(--ink-2); }
+details.tview { margin-top: 10px; }
+details.tview summary { cursor: pointer; color: var(--link); font-size: 14px; }
+details.tview .tbl-wrap { max-height: 360px; overflow: auto; }
+.formula { font-family: "IBM Plex Mono", monospace; font-size: 14px; background: var(--code-bg); border-radius: 6px; padding: 10px 12px; overflow-x: auto; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="site" aria-label="Pages">
+  <a class="brand" href="understanding.html">sarp-rum-solver</a>
+  <a class="pg" href="understanding.html">Understanding</a>
+  <a class="pg" href="plan.html">Plan</a>
+  <a class="pg" href="solver.html">Solvers</a>
+  <a class="pg" href="speedup.html" aria-current="page">Speed-ups</a>
+  <a class="gh" href="https://github.com/mingxiz/sarp-rum-solver">Source on GitHub</a>
+</nav>
+<header class="top">
+  <p class="eyebrow">sarp-rum-solver · analysis/ · KS data 1975–1999, 3 goods (J = 25)</p>
+  <h1>SARP-RUM Speed-ups</h1>
+  <p class="lede">Kitamura and Stoye's bootstrap test of the random utility model, as Smeulders, Cherchye and De Rock
+  (SCD) run it for their Table II, here on one machine and the same 100 bootstrap draws. SCD's exact method takes
+  757.0 s from start to p-value; ours takes 2.86 s on 16 CPU processes, and
+  24.4 s with its pricing on the GPU. All reach the same decision on every draw. On all 1,000 draws of
+  their test, ours takes 6.12 s; SCD's method, projected from its first 100 draws, would take
+  3.8–11.0 hours on this machine (SCD publish 58,225 s for its loop on theirs). This page shows where each
+  method spends its time, the changes behind the difference, why none of them can change the result, and why the GPU
+  does not help on this instance.</p>
+  <dl class="facts-row">
+    <div><dt>Instance</dt><dd>J = 25 years, I = 715 patches, N = 26,341 households</dd></div>
+    <div><dt>Test</dt><dd>J<sub>N</sub>, τ, 1,000 tightening types, 100 draws (ours also all 1,000), SCD's stops</dd></div>
+    <div><dt>Machine</dt><dd>AMD Ryzen 9 9950X, 16 cores; NVIDIA RTX 5090; Gurobi 13</dd></div>
+    <div><dt>SCD's method</dt><dd>757.0 s whole test</dd></div>
+    <div><dt>Ours</dt><dd>2.86 s whole test (GPU pricing: 24.4 s)</dd></div>
+  </dl>
+</header>
+<div class="layout">
+<nav class="toc" aria-label="Sections">
+  <h4>On this page</h4>
+  <ol>
+    <li><a href="#summary">1 Summary</a></li>
+    <li><a href="#test">2 The test, step by step</a></li>
+    <li><a href="#compare">3 SCD's method against ours</a></li>
+    <li><a href="#methods">4 The speed-ups</a></li>
+    <li><a href="#results">5 How they add up</a></li>
+    <li><a href="#published">6 SCD's published time</a></li>
+    <li><a href="#device">7 CPU or GPU</a></li>
+    <li><a href="#next">8 Next steps</a></li>
+    <li><a href="#review">9 For review</a></li>
+  </ol>
+</nav>
+<main>
+
+<h2 id="summary"><span class="num">1</span>Summary</h2>
+<p>Both methods run the same test on the same machine: the same data, the same estimator, the same τ, the same 1,000
+tightening types, and the same first 100 bootstrap draws (drawn in SCD's order, from numpy's random numbers). They
+differ only in how each distance is solved. Ours was also run on all 1,000 draws of SCD's Table II test (the second
+table).</p>
+<div class="keynums"><div class="card"><span class="k-label">Bootstrap loop, 100 draws</span><span class="k-value">1,785× faster</span><span class="k-sub">723.8 s → 0.41 s</span></div><div class="card"><span class="k-label">Whole test</span><span class="k-value">265× faster</span><span class="k-sub">757.0 s → 2.86 s</span></div><div class="card"><span class="k-label">Decisions J* ≥ J<sub>N</sub></span><span class="k-value">100 of 100 the same</span><span class="k-sub">p = 0.580 in both; J<sub>N</sub> = 55.33 as published</span></div><div class="card"><span class="k-label">Ours with GPU pricing</span><span class="k-value">24.4 s</span><span class="k-sub">whole test; the loop 21.0 s: slower here (section 7)</span></div></div>
+<div class="tbl-wrap"><table><thead><tr><th></th><th class="num">SCD's method</th><th class="num">Ours, 16 CPU processes</th><th class="num">Ours faster by</th><th class="num">Ours, GPU pricing</th></tr></thead><tbody><tr><td>The bootstrap loop: the 100 distance solves</td><td class="num">723.8 s</td><td class="num">0.41 s</td><td class="num">1,785×</td><td class="num">21.0 s</td></tr><tr><td>The steps around it (section 2, compiling and the workers included)</td><td class="num">33.2 s</td><td class="num">2.45 s</td><td class="num">13.5×</td><td class="num">3.48 s</td></tr><tr class="fast"><td>The whole test</td><td class="num">757.0 s</td><td class="num">2.86 s</td><td class="num">265×</td><td class="num">24.4 s</td></tr></tbody></table></div>
+<h4>All 1,000 draws, the size of SCD's Table II test</h4><div class="tbl-wrap"><table><thead><tr><th></th><th class="num">SCD, published (their machine)</th><th class="num">SCD on this machine (projected; 1 process)</th><th class="num">Ours, 1 process</th><th class="num">Ours, 16 processes</th></tr></thead><tbody><tr><td>Bootstrap loop (1,000 solves)</td><td class="num">58,225 s (16.2 h)</td><td class="num">3.8–11.0 h</td><td class="num">36.1 s</td><td class="num">3.00 s</td></tr><tr class="fast"><td>Whole test</td><td class="num">not reported</td><td class="num">3.8–11.0 h</td><td class="num">49.0 s</td><td class="num">6.12 s</td></tr><tr><td>p</td><td class="num">0.492 (their draws)</td><td class="num">–</td><td class="num">0.501</td><td class="num">0.501</td></tr></tbody></table></div><p class="note">SCD's method solves its draws in one process, one after another: every draw starts from all the columns of the draws before it, so they cannot be spread over processes without changing the method. Its integer program runs on Gurobi's 16 threads and the π̂ re-estimates on 16 processes, as in its measured run, so the projection is for one process. Ours: measured, on 16 processes and in one process, with the same J*, stop and columns on every draw; its first 100 draws are the ones above. SCD's method was run on the first 100 draws only, so its 1,000-draw time is section 6's projection from them (its draws slow down as its column store grows); the steps around its loop add about 34 s. On the loop, ours on 16 processes is 4,540–13,182× faster than that projection, and 377–1,095× in one process. SCD's published time is their loop on their machine (a quad-core 2.6 GHz processor, CPLEX 12.8), so it is not a same-machine comparison. The p-values differ because the draws do: this port draws them with numpy's random numbers, SCD's C++ with C's <code>rand()</code>.</p>
+<h4>Where the difference comes from</h4>
+<ul><li><strong>Pricing.</strong> SCD's heuristic takes 1.96 ms a call, and when it finds nothing their integer program takes 1.61 s (83 times in the loop). Our longest path is exact every time and takes 21.5 µs.</li><li><strong>The master.</strong> SCD keep every column for the later draws (25,940 by the last), and their master rescans all of them after each new one: 74 % of their loop. Ours starts each draw from the same small support and lets only the priced column enter.</li><li><strong>The stop.</strong> Both stop a draw once its distance is shown below J<sub>N</sub> (42 draws). For the other 58, SCD solve to the optimum; ours stops at the first lower bound above J<sub>N</sub>, the one fact the p-value needs.</li><li><strong>Processes.</strong> SCD's shared column store makes their draws run one after another; ours are independent and run 16 at a time. Around the loop, both runs use the same faster shared steps, and ours loads its compiled code from numba's disk cache (0.27 s).</li></ul>
+<h4>Terms</h4>
+<dl class="kv terms">
+  <dt>Whole test</dt><dd>Everything from reading the data to the p-value: every step of section 2, compiling the
+  numba code and starting the worker processes included.</dd>
+  <dt>Bootstrap loop</dt><dd>The last step alone: one distance solve per bootstrap draw. SCD's code times only this
+  step, so their published time is a loop time.</dd>
+  <dt>Draw</dt><dd>One bootstrap replication: re-estimate π̂ on resampled households, recenter it, and solve its
+  distance to the rational mixtures, J*.</dd>
+  <dt>Step</dt><dd>One round of column generation inside a solve: price one rational type, then solve the master
+  with it.</dd>
+  <dt>Shared steps</dt><dd>The steps both methods run with the same code: π̂, τ, the tightening set, the draws'
+  π̂*. Section 4's speed-ups for them apply to both runs.</dd>
+</dl>
+
+<h2 id="test"><span class="num">2</span>The test, step by step</h2>
+<p>The test asks whether the households' choices (π̂, the share of households on each patch of each year's budget)
+are close enough to a mixture of rational types: preference orders that choose consistently across the 25 years.
+SCD's code (<code>existing_methods/scd_test.py</code>, ported step by step from their C++) runs:</p>
+<ol class="steps">
+  <li><p><strong>π̂</strong>: KS's endogenous series estimator on the households of each year. <span class="same">shared</span></p></li>
+  <li><p><strong>J<sub>N</sub></strong>: N times the squared distance from π̂ to the cone of rational mixtures, by
+  column generation. <span class="differs">differs</span></p></li>
+  <li><p><strong>τ</strong>, the tightening: from the variance of 1,000 re-estimates of π̂, each on households redrawn
+  within each year. <span class="same">shared</span></p></li>
+  <li><p><strong>The tightening set</strong>: 1,000 random rational types; π̂ is shifted by τ times their mean
+  column (SCD's Lemma 2). <span class="same">shared</span> Then <strong>the tightened solve</strong>: the distance
+  at the shifted π̂, whose solution centers the draws. <span class="differs">differs</span></p></li>
+  <li><p><strong>The bootstrap</strong>: for each draw m, a re-estimate π̂*(m) on redrawn households
+  <span class="same">shared</span>, recentered on the tightened solution, and its distance J* by column
+  generation, ended by SCD's stops. <span class="differs">differs</span></p></li>
+  <li><p><strong>p</strong>: the share of draws with J* ≥ J<sub>N</sub>. <span class="same">shared</span></p></li>
+</ol>
+<p>Column generation alternates two parts until a stop test ends it. The <strong>master</strong> finds the best
+mixture of the rational types found so far: a least-squares problem over the stored columns. The
+<strong>pricing</strong> finds the rational type that the master's residual scores highest, which enters as a new
+column. A draw needs only one bit: whether J* ≥ J<sub>N</sub>. SCD therefore end a draw early once its distance is
+below J<sub>N</sub>: their upper-bound stop.</p>
+<figure>
+<div class="fig-frame">
+<svg class="dia" viewBox="0 0 900 352" role="img" aria-label="One bootstrap draw: its recentered estimate starts a column generation whose master and pricing alternate until a stop test decides whether J* is at least J_N; labels mark where each speed-up acts.">
+  <rect class="box-tray" x="8" y="36" width="884" height="306" rx="10"/>
+  <text class="t-title" x="24" y="26">One bootstrap draw, solved to SCD's stops</text>
+  <text class="t-cpu" x="876" y="60" text-anchor="end">parallel processes: draws side by side on 16 cores</text>
+  <rect class="box" x="28" y="112" width="176" height="104" rx="8"/>
+  <text class="t-title" x="116" y="138" text-anchor="middle">Draw m</text>
+  <text class="t-mono" x="116" y="162" text-anchor="middle">π̂*(m) − π̂ + η̂τ</text>
+  <text class="t-sm" x="116" y="184" text-anchor="middle">a recentered estimate</text>
+  <text class="t-sm" x="116" y="204" text-anchor="middle">starts from a support</text>
+  <text class="t-cpu" x="116" y="240" text-anchor="middle">fixed warm start</text>
+  <text class="t-xs" x="116" y="258" text-anchor="middle">the tightened solve's support</text>
+  <rect class="box" x="240" y="70" width="424" height="262" rx="10"/>
+  <line class="arrow" x1="204" y1="150" x2="254" y2="150"/>
+  <polygon class="ah" points="262,150 253,145.5 253,154.5"/>
+  <text class="t-title" x="452" y="94" text-anchor="middle">Column generation</text>
+  <rect class="box-cpu" x="262" y="110" width="158" height="84" rx="8"/>
+  <text class="t-title" x="341" y="134" text-anchor="middle">Master</text>
+  <text class="t-sm" x="341" y="155" text-anchor="middle">QP over stored types</text>
+  <text class="t-cpu" x="341" y="179" text-anchor="middle">enter-only</text>
+  <rect class="box-gpu" x="486" y="110" width="158" height="84" rx="8"/>
+  <text class="t-title" x="565" y="134" text-anchor="middle">Pricing</text>
+  <text class="t-sm" x="565" y="155" text-anchor="middle">longest path, all types</text>
+  <text class="t-gpu" x="565" y="179" text-anchor="middle">exact, 23 µs a sweep</text>
+  <line class="arrow" x1="420" y1="140" x2="478" y2="140"/>
+  <polygon class="ah" points="486,140 477,135.5 477,144.5"/>
+  <text class="t-xs" x="453" y="132" text-anchor="middle">residual</text>
+  <line class="arrow" x1="486" y1="170" x2="428" y2="170"/>
+  <polygon class="ah" points="420,170 429,165.5 429,174.5"/>
+  <text class="t-xs" x="453" y="186" text-anchor="middle">new type</text>
+  <line class="arrow" x1="565" y1="194" x2="565" y2="228"/>
+  <polygon class="ah" points="565,236 560.5,227 569.5,227"/>
+  <rect class="box" x="290" y="236" width="324" height="76" rx="8"/>
+  <text class="t-title" x="452" y="258" text-anchor="middle">Stop tests</text>
+  <text class="t-sm" x="452" y="278" text-anchor="middle">SCD's: shown below J_N, or optimal</text>
+  <text class="t-cpu" x="452" y="298" text-anchor="middle">new: shown above J_N (lower-bound stop)</text>
+  <line class="arrow" x1="614" y1="274" x2="684" y2="274"/>
+  <polygon class="ah" points="692,274 683,269.5 683,278.5"/>
+  <rect class="box" x="692" y="226" width="180" height="96" rx="8"/>
+  <text class="t-title" x="782" y="252" text-anchor="middle">Decision</text>
+  <text class="t-mono" x="782" y="276" text-anchor="middle">J* ≥ J_N ?</text>
+  <text class="t-sm" x="782" y="300" text-anchor="middle">p = share of yes</text>
+</svg>
+</div>
+<figcaption>One bootstrap draw. Its recentered estimate starts a column generation whose master and pricing
+alternate until a stop test decides whether J* ≥ J<sub>N</sub>. The green labels mark where our speed-ups act: the
+warm start where a draw begins, the enter-only master inside the loop, the lower-bound stop at the exit, and the
+processes across draws. SCD's method prices with a heuristic and an integer program instead of the longest
+path.</figcaption>
+</figure>
+
+<h2 id="compare"><span class="num">3</span>SCD's method against ours</h2>
+<p>Both runs are timed piece by piece (<code>analysis/profile_compare.py</code>). SCD's method: their pricing (a
+best-insertion heuristic, then their integer program in Gurobi on 16 threads, standing in for their CPLEX),
+every column kept for the later draws, their stops. Ours: <code>analysis/bootstrap_fast.py</code> on 16 worker
+processes. Each timed run reproduces its untimed run draw for draw; the timed loop took within 1 % of the untimed run's time for SCD's method (<code>final_results/flow_results/scd_method_ks3_keep_all_100.json</code>), and 5 % more for ours in one process.</p>
+<h4>The whole test, step by step</h4>
+<div class="tbl-wrap"><table><thead><tr><th>Step</th><th class="num">SCD's method</th><th class="num">Ours</th><th>Code</th></tr></thead><tbody><tr><td>Compile the numba code (ours: load it from the disk cache)</td><td class="num">5.01 s</td><td class="num">0.27 s</td><td></td></tr><tr><td>Start the 16 worker processes (the main process's part)</td><td class="num">0.07 s</td><td class="num">0.06 s</td><td><span class="same">same code</span></td></tr><tr><td>Read the data; build the patches, the graph and the pricer; π̂</td><td class="num">3.75 s</td><td class="num">0.28 s</td><td><span class="differs">different</span></td></tr><tr><td>J<sub>N</sub>: the distance at π̂</td><td class="num">5.17 s</td><td class="num">0.22 s</td><td><span class="differs">different</span></td></tr><tr><td>τ: 1,000 re-estimates of π̂, on the workers</td><td class="num">0.78 s</td><td class="num">0.79 s</td><td><span class="same">same code</span></td></tr><tr><td>The tightening set: 1,000 random rational types</td><td class="num">0.35 s</td><td class="num">0.45 s</td><td><span class="same">same code</span></td></tr><tr><td>The tightened solve</td><td class="num">17.7 s</td><td class="num">0.08 s</td><td><span class="differs">different</span></td></tr><tr><td>The 100 draws' π̂*, on the workers</td><td class="num">0.06 s</td><td class="num">0.06 s</td><td><span class="same">same code</span></td></tr><tr><td>Hand the warm start to the workers</td><td class="num"></td><td class="num">0.01 s</td><td>ours only</td></tr><tr><td><strong>The bootstrap loop: 100 distance solves</strong></td><td class="num">723.8 s</td><td class="num">0.41 s</td><td><span class="differs">different</span></td></tr><tr><td>Stop the worker processes</td><td class="num">0.22 s</td><td class="num">0.23 s</td><td><span class="same">same code</span></td></tr><tr><td>The rest (between the timed steps)</td><td class="num">0.9 ms</td><td class="num">1.3 ms</td><td></td></tr><tr class="fast"><td>The whole test</td><td class="num">757.0 s</td><td class="num">2.86 s</td><td></td></tr></tbody></table></div>
+<p class="note">Same code: the same function, the same numbers. τ and the tightening set took 10.7 s and 6.42 s before the shared-step speed-ups of section 4, in both runs. SCD's run was profiled before numba's disk cache was turned on: it compiled the solver's code (its master is ours) before its clock started, 5.01 s, added here, and its own heuristic inside its setup. It runs the same warm-up as ours, which with the cache takes 0.29 s, so with the cache its whole test would be about 4.72 s shorter: under 1 %.</p>
+<h4>One draw after another</h4>
+<figure id="draws-fig"><div class="legend" aria-hidden="true"><span><span class="lkey lkey-scd"></span>SCD's method</span><span><span class="lkey lkey-ours"></span>Ours (one draw on one core)</span></div><div class="chart-frame"><svg class="chart" viewBox="0 0 880 330" role="img" tabindex="0" aria-label="Seconds per draw over 100 draws, log scale. SCD&#x27;s method: 3.7 s per draw on the first ten, 10.0 s on the last ten. Ours: between 10.4 ms and 0.13 s per draw."><line class="grid" x1="64" y1="284.0" x2="760" y2="284.0"/><text class="t-axis" x="56" y="288.0" text-anchor="end">0.01 s</text><line class="grid" x1="64" y1="220.5" x2="760" y2="220.5"/><text class="t-axis" x="56" y="224.5" text-anchor="end">0.1 s</text><line class="grid" x1="64" y1="157.0" x2="760" y2="157.0"/><text class="t-axis" x="56" y="161.0" text-anchor="end">1 s</text><line class="grid" x1="64" y1="93.5" x2="760" y2="93.5"/><text class="t-axis" x="56" y="97.5" text-anchor="end">10 s</text><line class="grid" x1="64" y1="30.0" x2="760" y2="30.0"/><text class="t-axis" x="56" y="34.0" text-anchor="end">100 s</text><text class="t-axis" x="64.0" y="302" text-anchor="middle">1</text><text class="t-axis" x="232.7" y="302" text-anchor="middle">25</text><text class="t-axis" x="408.5" y="302" text-anchor="middle">50</text><text class="t-axis" x="584.2" y="302" text-anchor="middle">75</text><text class="t-axis" x="760.0" y="302" text-anchor="middle">100</text><line class="base" x1="64" y1="284" x2="760" y2="284"/><text x="64" y="16">seconds per draw, log scale</text><text x="412" y="322" text-anchor="middle">bootstrap draw</text><polyline class="ln ln-scd" points="64.0,117.6 71.0,110.3 78.1,113.9 85.1,189.3 92.1,186.8 99.2,111.2 106.2,110.0 113.2,104.9 120.2,116.1 127.3,185.6 134.3,158.1 141.3,92.4 148.4,66.2 155.4,167.2 162.4,182.9 169.5,158.0 176.5,137.3 183.5,169.0 190.5,103.8 197.6,104.4 204.6,102.8 211.6,138.5 218.7,92.7 225.7,177.3 232.7,142.1 239.8,106.9 246.8,104.7 253.8,92.7 260.8,103.9 267.9,99.7 274.9,179.3 281.9,161.8 289.0,96.3 296.0,166.2 303.0,97.8 310.1,97.6 317.1,97.2 324.1,172.3 331.2,154.4 338.2,150.3 345.2,93.7 352.2,139.2 359.3,180.8 366.3,90.2 373.3,90.5 380.4,93.4 387.4,125.7 394.4,144.9 401.5,133.9 408.5,91.8 415.5,97.0 422.5,173.0 429.6,165.0 436.6,80.7 443.6,167.0 450.7,80.1 457.7,168.6 464.7,74.1 471.8,90.8 478.8,143.8 485.8,87.9 492.8,87.5 499.9,79.4 506.9,144.1 513.9,85.5 521.0,84.8 528.0,136.5 535.0,82.0 542.1,163.9 549.1,92.2 556.1,163.0 563.2,140.0 570.2,84.7 577.2,90.3 584.2,72.2 591.3,85.1 598.3,95.2 605.3,75.4 612.4,86.0 619.4,82.2 626.4,157.1 633.5,156.2 640.5,79.8 647.5,156.1 654.5,160.1 661.6,87.2 668.6,162.1 675.6,86.6 682.7,79.5 689.7,92.3 696.7,137.3 703.8,78.5 710.8,82.4 717.8,79.1 724.8,82.0 731.9,155.9 738.9,93.5 745.9,152.8 753.0,81.4 760.0,108.5"/><polyline class="ln ln-ours" points="64.0,224.4 71.0,250.4 78.1,233.3 85.1,276.1 92.1,276.7 99.2,235.1 106.2,249.0 113.2,245.2 120.2,252.8 127.3,276.8 134.3,260.5 141.3,248.0 148.4,251.5 155.4,274.4 162.4,276.0 169.5,268.6 176.5,252.2 183.5,279.3 190.5,239.5 197.6,264.3 204.6,241.1 211.6,259.7 218.7,240.1 225.7,275.2 232.7,260.3 239.8,270.2 246.8,237.9 253.8,233.1 260.8,243.3 267.9,242.8 274.9,281.8 281.9,266.6 289.0,243.3 296.0,271.0 303.0,247.2 310.1,229.5 317.1,254.8 324.1,279.5 331.2,271.1 338.2,266.5 345.2,224.3 352.2,263.6 359.3,280.1 366.3,240.5 373.3,250.0 380.4,246.9 387.4,251.4 394.4,266.8 401.5,258.5 408.5,255.5 415.5,236.4 422.5,282.9 429.6,277.3 436.6,255.2 443.6,274.5 450.7,229.8 457.7,279.9 464.7,239.5 471.8,250.2 478.8,261.7 485.8,248.3 492.8,251.9 499.9,212.3 506.9,270.4 513.9,242.6 521.0,225.3 528.0,264.2 535.0,238.9 542.1,276.6 549.1,246.8 556.1,281.7 563.2,266.9 570.2,227.9 577.2,234.8 584.2,236.8 591.3,241.8 598.3,248.5 605.3,257.1 612.4,255.2 619.4,234.8 626.4,273.3 633.5,279.7 640.5,233.0 647.5,280.6 654.5,280.4 661.6,219.7 668.6,274.1 675.6,229.5 682.7,219.0 689.7,248.7 696.7,269.9 703.8,232.7 710.8,253.9 717.8,239.7 724.8,241.2 731.9,268.6 738.9,235.9 745.9,271.2 753.0,240.4 760.0,251.0"/><circle class="dot dot-scd" cx="760.0" cy="108.5" r="4"/><circle class="dot dot-ours" cx="760.0" cy="251.0" r="4"/><text class="t-lab" x="772" y="106.5">SCD's method</text><text x="772" y="121.5">5.80 s, last draw</text><text class="t-lab" x="772" y="249.0">Ours</text><text x="772" y="264.0">33.1 ms, last draw</text><line class="xhair" x1="0" y1="30" x2="0" y2="284" style="display:none"/><circle class="dot dot-scd hl-scd" r="4.5" style="display:none"/><circle class="dot dot-ours hl-ours" r="4.5" style="display:none"/><rect class="hit" x="56" y="22" width="712" height="270"/></svg><div class="tip" hidden></div></div><figcaption>Seconds per draw, log scale; hover, tap, or focus the chart and use the arrow keys for a draw's numbers. Both lines zigzag between two kinds of draws: those shown below J<sub>N</sub>, which both methods stop early, and those above it, which SCD solve to the optimum and ours stops at the first lower bound above J<sub>N</sub>. SCD's master works over every column kept from the earlier draws (980 after the first draw, 25,940 after the last), so their draws slow down: 3.7 s each on the first ten, 10.0 s on the last ten. Ours starts every draw from the same small support; in the 16-process run, 16 of its draws run at once.</figcaption><details class="tview"><summary>The 100 draws as a table</summary><div class="tbl-wrap"><table><thead><tr><th class="num">Draw</th><th class="num">SCD's method</th><th class="num">Columns stored</th><th class="num">Ours</th><th>Ours stopped at</th></tr></thead><tbody><tr><td class="num">1</td><td class="num">4.17 s</td><td class="num">980</td><td class="num">86.9 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">2</td><td class="num">5.43 s</td><td class="num">1,896</td><td class="num">33.8 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">3</td><td class="num">4.77 s</td><td class="num">2,453</td><td class="num">62.9 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">4</td><td class="num">0.31 s</td><td class="num">2,490</td><td class="num">13.3 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">5</td><td class="num">0.34 s</td><td class="num">2,546</td><td class="num">13.1 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">6</td><td class="num">5.27 s</td><td class="num">3,255</td><td class="num">58.8 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">7</td><td class="num">5.51 s</td><td class="num">3,872</td><td class="num">35.6 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">8</td><td class="num">6.62 s</td><td class="num">4,324</td><td class="num">40.8 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">9</td><td class="num">4.40 s</td><td class="num">4,780</td><td class="num">31.0 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">10</td><td class="num">0.35 s</td><td class="num">4,799</td><td class="num">13.0 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">11</td><td class="num">0.96 s</td><td class="num">4,927</td><td class="num">23.5 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">12</td><td class="num">10.4 s</td><td class="num">5,597</td><td class="num">36.9 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">13</td><td class="num">27.0 s</td><td class="num">6,323</td><td class="num">32.5 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">14</td><td class="num">0.69 s</td><td class="num">6,342</td><td class="num">14.1 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">15</td><td class="num">0.39 s</td><td class="num">6,348</td><td class="num">13.4 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">16</td><td class="num">0.96 s</td><td class="num">6,386</td><td class="num">17.5 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">17</td><td class="num">2.04 s</td><td class="num">6,507</td><td class="num">31.7 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">18</td><td class="num">0.65 s</td><td class="num">6,519</td><td class="num">11.8 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">19</td><td class="num">6.88 s</td><td class="num">7,010</td><td class="num">50.2 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">20</td><td class="num">6.74 s</td><td class="num">7,401</td><td class="num">20.4 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">21</td><td class="num">7.15 s</td><td class="num">7,834</td><td class="num">47.3 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">22</td><td class="num">1.95 s</td><td class="num">7,935</td><td class="num">24.2 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">23</td><td class="num">10.3 s</td><td class="num">8,585</td><td class="num">49.0 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">24</td><td class="num">0.48 s</td><td class="num">8,587</td><td class="num">13.8 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">25</td><td class="num">1.72 s</td><td class="num">8,659</td><td class="num">23.7 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">26</td><td class="num">6.14 s</td><td class="num">9,064</td><td class="num">16.5 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">27</td><td class="num">6.66 s</td><td class="num">9,434</td><td class="num">53.2 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">28</td><td class="num">10.3 s</td><td class="num">9,898</td><td class="num">63.4 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">29</td><td class="num">6.86 s</td><td class="num">10,205</td><td class="num">43.8 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">30</td><td class="num">7.99 s</td><td class="num">10,529</td><td class="num">44.5 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">31</td><td class="num">0.45 s</td><td class="num">10,529</td><td class="num">10.8 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">32</td><td class="num">0.84 s</td><td class="num">10,539</td><td class="num">18.8 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">33</td><td class="num">9.03 s</td><td class="num">11,040</td><td class="num">43.8 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">34</td><td class="num">0.72 s</td><td class="num">11,044</td><td class="num">16.0 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">35</td><td class="num">8.55 s</td><td class="num">11,478</td><td class="num">38.0 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">36</td><td class="num">8.63 s</td><td class="num">11,998</td><td class="num">72.2 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">37</td><td class="num">8.74 s</td><td class="num">12,350</td><td class="num">28.9 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">38</td><td class="num">0.58 s</td><td class="num">12,351</td><td class="num">11.8 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">39</td><td class="num">1.10 s</td><td class="num">12,364</td><td class="num">16.0 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">40</td><td class="num">1.27 s</td><td class="num">12,389</td><td class="num">18.8 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">41</td><td class="num">9.92 s</td><td class="num">12,776</td><td class="num">87.2 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">42</td><td class="num">1.91 s</td><td class="num">12,821</td><td class="num">20.9 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">43</td><td class="num">0.42 s</td><td class="num">12,821</td><td class="num">11.5 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">44</td><td class="num">11.3 s</td><td class="num">13,391</td><td class="num">48.4 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">45</td><td class="num">11.1 s</td><td class="num">13,807</td><td class="num">34.3 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">46</td><td class="num">10.0 s</td><td class="num">14,103</td><td class="num">38.4 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">47</td><td class="num">3.11 s</td><td class="num">14,181</td><td class="num">32.6 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">48</td><td class="num">1.55 s</td><td class="num">14,197</td><td class="num">18.7 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">49</td><td class="num">2.31 s</td><td class="num">14,235</td><td class="num">25.2 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">50</td><td class="num">10.7 s</td><td class="num">14,651</td><td class="num">28.2 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">51</td><td class="num">8.82 s</td><td class="num">15,019</td><td class="num">56.2 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">52</td><td class="num">0.56 s</td><td class="num">15,019</td><td class="num">10.4 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">53</td><td class="num">0.75 s</td><td class="num">15,021</td><td class="num">12.8 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">54</td><td class="num">15.9 s</td><td class="num">15,557</td><td class="num">28.4 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">55</td><td class="num">0.70 s</td><td class="num">15,558</td><td class="num">14.1 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">56</td><td class="num">16.2 s</td><td class="num">16,155</td><td class="num">71.4 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">57</td><td class="num">0.66 s</td><td class="num">16,156</td><td class="num">11.6 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">58</td><td class="num">20.2 s</td><td class="num">16,511</td><td class="num">50.2 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">59</td><td class="num">11.0 s</td><td class="num">16,865</td><td class="num">34.1 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">60</td><td class="num">1.62 s</td><td class="num">16,881</td><td class="num">22.5 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">61</td><td class="num">12.2 s</td><td class="num">17,284</td><td class="num">36.5 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">62</td><td class="num">12.5 s</td><td class="num">17,531</td><td class="num">32.0 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">63</td><td class="num">16.7 s</td><td class="num">18,009</td><td class="num">0.13 s</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">64</td><td class="num">1.60 s</td><td class="num">18,023</td><td class="num">16.4 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">65</td><td class="num">13.3 s</td><td class="num">18,384</td><td class="num">44.8 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">66</td><td class="num">13.7 s</td><td class="num">18,727</td><td class="num">83.9 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">67</td><td class="num">2.10 s</td><td class="num">18,741</td><td class="num">20.5 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">68</td><td class="num">15.2 s</td><td class="num">19,142</td><td class="num">51.2 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">69</td><td class="num">0.78 s</td><td class="num">19,143</td><td class="num">13.1 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">70</td><td class="num">10.5 s</td><td class="num">19,414</td><td class="num">38.5 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">71</td><td class="num">0.80 s</td><td class="num">19,414</td><td class="num">10.9 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">72</td><td class="num">1.85 s</td><td class="num">19,429</td><td class="num">18.6 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">73</td><td class="num">13.8 s</td><td class="num">19,825</td><td class="num">76.6 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">74</td><td class="num">11.2 s</td><td class="num">20,108</td><td class="num">59.5 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">75</td><td class="num">21.7 s</td><td class="num">20,644</td><td class="num">55.4 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">76</td><td class="num">13.6 s</td><td class="num">21,044</td><td class="num">46.1 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">77</td><td class="num">9.40 s</td><td class="num">21,216</td><td class="num">36.2 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">78</td><td class="num">19.3 s</td><td class="num">21,620</td><td class="num">26.5 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">79</td><td class="num">13.1 s</td><td class="num">22,040</td><td class="num">28.4 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">80</td><td class="num">15.0 s</td><td class="num">22,324</td><td class="num">59.5 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">81</td><td class="num">0.99 s</td><td class="num">22,325</td><td class="num">14.8 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">82</td><td class="num">1.03 s</td><td class="num">22,325</td><td class="num">11.7 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">83</td><td class="num">16.5 s</td><td class="num">22,756</td><td class="num">63.5 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">84</td><td class="num">1.03 s</td><td class="num">22,756</td><td class="num">11.3 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">85</td><td class="num">0.89 s</td><td class="num">22,756</td><td class="num">11.4 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">86</td><td class="num">12.6 s</td><td class="num">23,096</td><td class="num">0.10 s</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">87</td><td class="num">0.83 s</td><td class="num">23,096</td><td class="num">14.3 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">88</td><td class="num">12.8 s</td><td class="num">23,472</td><td class="num">72.1 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">89</td><td class="num">16.6 s</td><td class="num">23,896</td><td class="num">0.11 s</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">90</td><td class="num">10.4 s</td><td class="num">24,137</td><td class="num">35.9 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">91</td><td class="num">2.04 s</td><td class="num">24,145</td><td class="num">16.6 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">92</td><td class="num">17.3 s</td><td class="num">24,581</td><td class="num">64.3 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">93</td><td class="num">15.0 s</td><td class="num">24,764</td><td class="num">29.8 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">94</td><td class="num">16.8 s</td><td class="num">25,139</td><td class="num">49.8 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">95</td><td class="num">15.1 s</td><td class="num">25,400</td><td class="num">47.2 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">96</td><td class="num">1.04 s</td><td class="num">25,401</td><td class="num">17.5 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">97</td><td class="num">10.0 s</td><td class="num">25,593</td><td class="num">57.2 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">98</td><td class="num">1.16 s</td><td class="num">25,594</td><td class="num">15.9 ms</td><td>distance below J<sub>N</sub></td></tr><tr><td class="num">99</td><td class="num">15.5 s</td><td class="num">25,880</td><td class="num">48.5 ms</td><td>lower bound above J<sub>N</sub></td></tr><tr><td class="num">100</td><td class="num">5.80 s</td><td class="num">25,940</td><td class="num">33.1 ms</td><td>distance below J<sub>N</sub></td></tr></tbody></table></div></details><script type="application/json" id="draws-data">{"W": 880, "x": [64.0, 71.0, 78.1, 85.1, 92.1, 99.2, 106.2, 113.2, 120.2, 127.3, 134.3, 141.3, 148.4, 155.4, 162.4, 169.5, 176.5, 183.5, 190.5, 197.6, 204.6, 211.6, 218.7, 225.7, 232.7, 239.8, 246.8, 253.8, 260.8, 267.9, 274.9, 281.9, 289.0, 296.0, 303.0, 310.1, 317.1, 324.1, 331.2, 338.2, 345.2, 352.2, 359.3, 366.3, 373.3, 380.4, 387.4, 394.4, 401.5, 408.5, 415.5, 422.5, 429.6, 436.6, 443.6, 450.7, 457.7, 464.7, 471.8, 478.8, 485.8, 492.8, 499.9, 506.9, 513.9, 521.0, 528.0, 535.0, 542.1, 549.1, 556.1, 563.2, 570.2, 577.2, 584.2, 591.3, 598.3, 605.3, 612.4, 619.4, 626.4, 633.5, 640.5, 647.5, 654.5, 661.6, 668.6, 675.6, 682.7, 689.7, 696.7, 703.8, 710.8, 717.8, 724.8, 731.9, 738.9, 745.9, 753.0, 760.0], "yS": [117.6, 110.3, 113.9, 189.3, 186.8, 111.2, 110.0, 104.9, 116.1, 185.6, 158.1, 92.4, 66.2, 167.2, 182.9, 158.0, 137.3, 169.0, 103.8, 104.4, 102.8, 138.5, 92.7, 177.3, 142.1, 106.9, 104.7, 92.7, 103.9, 99.7, 179.3, 161.8, 96.3, 166.2, 97.8, 97.6, 97.2, 172.3, 154.4, 150.3, 93.7, 139.2, 180.8, 90.2, 90.5, 93.4, 125.7, 144.9, 133.9, 91.8, 97.0, 173.0, 165.0, 80.7, 167.0, 80.1, 168.6, 74.1, 90.8, 143.8, 87.9, 87.5, 79.4, 144.1, 85.5, 84.8, 136.5, 82.0, 163.9, 92.2, 163.0, 140.0, 84.7, 90.3, 72.2, 85.1, 95.2, 75.4, 86.0, 82.2, 157.1, 156.2, 79.8, 156.1, 160.1, 87.2, 162.1, 86.6, 79.5, 92.3, 137.3, 78.5, 82.4, 79.1, 82.0, 155.9, 93.5, 152.8, 81.4, 108.5], "yO": [224.4, 250.4, 233.3, 276.1, 276.7, 235.1, 249.0, 245.2, 252.8, 276.8, 260.5, 248.0, 251.5, 274.4, 276.0, 268.6, 252.2, 279.3, 239.5, 264.3, 241.1, 259.7, 240.1, 275.2, 260.3, 270.2, 237.9, 233.1, 243.3, 242.8, 281.8, 266.6, 243.3, 271.0, 247.2, 229.5, 254.8, 279.5, 271.1, 266.5, 224.3, 263.6, 280.1, 240.5, 250.0, 246.9, 251.4, 266.8, 258.5, 255.5, 236.4, 282.9, 277.3, 255.2, 274.5, 229.8, 279.9, 239.5, 250.2, 261.7, 248.3, 251.9, 212.3, 270.4, 242.6, 225.3, 264.2, 238.9, 276.6, 246.8, 281.7, 266.9, 227.9, 234.8, 236.8, 241.8, 248.5, 257.1, 255.2, 234.8, 273.3, 279.7, 233.0, 280.6, 280.4, 219.7, 274.1, 229.5, 219.0, 248.7, 269.9, 232.7, 253.9, 239.7, 241.2, 268.6, 235.9, 271.2, 240.4, 251.0], "scd": [4.166564, 5.429571, 4.772474, 0.310384, 0.339375, 5.271441, 5.507022, 6.624046, 4.404388, 0.354254, 0.959855, 10.414618, 26.953113, 0.691484, 0.390429, 0.964009, 2.039845, 0.648228, 6.882794, 6.73609, 7.147335, 1.954917, 10.298625, 0.479233, 1.715846, 6.142248, 6.662901, 10.308696, 6.859009, 7.990636, 0.445128, 0.841247, 9.030683, 0.716449, 8.550151, 8.629746, 8.739605, 0.575207, 1.100215, 1.273471, 9.916261, 1.90946, 0.421139, 11.251686, 11.139723, 10.047971, 3.112478, 1.54895, 2.309276, 10.650918, 8.815059, 0.55903, 0.747847, 15.911714, 0.696899, 16.245551, 0.656689, 20.200113, 11.038059, 1.615329, 12.249973, 12.451292, 16.682506, 1.595622, 13.343418, 13.733815, 2.101312, 15.151806, 0.779472, 10.466453, 0.803405, 1.849772, 13.754258, 11.222361, 21.669509, 13.556077, 9.403026, 19.285912, 13.143878, 15.043389, 0.994682, 1.029438, 16.453978, 1.033919, 0.894086, 12.564945, 0.832551, 12.824417, 16.586549, 10.44837, 2.039587, 17.252525, 14.959278, 16.833333, 15.14787, 1.041994, 10.009134, 1.162613, 15.504792, 5.797382], "ours": [0.086895, 0.033786, 0.062928, 0.013319, 0.013053, 0.05883, 0.035558, 0.040802, 0.031044, 0.012961, 0.023489, 0.036934, 0.03248, 0.014147, 0.013368, 0.017505, 0.031697, 0.011838, 0.050207, 0.020442, 0.047346, 0.024175, 0.049041, 0.013765, 0.02365, 0.016491, 0.053154, 0.063367, 0.043813, 0.044485, 0.01082, 0.018799, 0.043795, 0.016034, 0.038045, 0.072209, 0.028871, 0.011771, 0.015979, 0.018837, 0.087241, 0.020935, 0.011538, 0.048372, 0.034286, 0.03835, 0.032581, 0.018659, 0.025241, 0.028157, 0.056169, 0.010419, 0.012752, 0.028383, 0.014101, 0.071421, 0.011591, 0.050217, 0.034085, 0.022483, 0.036482, 0.031974, 0.134538, 0.016388, 0.044813, 0.08388, 0.020526, 0.051239, 0.013071, 0.038534, 0.01086, 0.018584, 0.076603, 0.05955, 0.055377, 0.046118, 0.036242, 0.026536, 0.028399, 0.059516, 0.014766, 0.011704, 0.06348, 0.011315, 0.011398, 0.102998, 0.014342, 0.072119, 0.105695, 0.035924, 0.016646, 0.064277, 0.029789, 0.049798, 0.047233, 0.017471, 0.057232, 0.015929, 0.04853, 0.033144], "cols": [980, 1896, 2453, 2490, 2546, 3255, 3872, 4324, 4780, 4799, 4927, 5597, 6323, 6342, 6348, 6386, 6507, 6519, 7010, 7401, 7834, 7935, 8585, 8587, 8659, 9064, 9434, 9898, 10205, 10529, 10529, 10539, 11040, 11044, 11478, 11998, 12350, 12351, 12364, 12389, 12776, 12821, 12821, 13391, 13807, 14103, 14181, 14197, 14235, 14651, 15019, 15019, 15021, 15557, 15558, 16155, 16156, 16511, 16865, 16881, 17284, 17531, 18009, 18023, 18384, 18727, 18741, 19142, 19143, 19414, 19414, 19429, 19825, 20108, 20644, 21044, 21216, 21620, 22040, 22324, 22325, 22325, 22756, 22756, 22756, 23096, 23096, 23472, 23896, 24137, 24145, 24581, 24764, 25139, 25400, 25401, 25593, 25594, 25880, 25940], "end": ["lb", "lb", "lb", "distance", "distance", "lb", "lb", "lb", "lb", "distance", "distance", "lb", "lb", "distance", "distance", "distance", "distance", "distance", "lb", "lb", "lb", "distance", "lb", "distance", "distance", "lb", "lb", "lb", "lb", "lb", "distance", "distance", "lb", "distance", "lb", "lb", "lb", "distance", "distance", "distance", "lb", "distance", "distance", "lb", "lb", "lb", "distance", "distance", "distance", "lb", "lb", "distance", "distance", "lb", "distance", "lb", "distance", "lb", "lb", "distance", "lb", "lb", "lb", "distance", "lb", "lb", "distance", "lb", "distance", "lb", "distance", "distance", "lb", "lb", "lb", "lb", "lb", "lb", "lb", "lb", "distance", "distance", "lb", "distance", "distance", "lb", "distance", "lb", "lb", "lb", "distance", "lb", "lb", "lb", "lb", "distance", "lb", "distance", "lb", "distance"]}</script></figure>
+<h4>Inside the bootstrap loop</h4>
+<div class="tbl-wrap"><table><thead><tr><th>Piece</th><th class="num">Time</th><th class="num">Calls</th><th class="num">Per call</th><th class="num">Share</th><th></th></tr></thead><tbody><tr class="group"><td colspan="6">SCD's method: the 100 draws one after another, 723.8 s</td></tr><tr class="fast"><td>Master: Lawson–Hanson over every stored column</td><td class="num">536.2 s</td><td class="num">26,040</td><td class="num">20.59 ms</td><td class="num">74 %</td><td><div class="share" role="img" aria-label="74 %"><i class="s-master" style="width:74.08%"></i></div></td></tr><tr><td class="sub">gradient over every stored column</td><td class="num">444.8 s</td><td class="num">412,482</td><td class="num">1.08 ms</td><td class="num">61 %</td><td><div class="share" role="img" aria-label="61 %"><i class="s-master" style="width:61.45%"></i></div></td></tr><tr><td class="sub">Cholesky add, entering column</td><td class="num">8.77 s</td><td class="num">386,443</td><td class="num">22.7 µs</td><td class="num">1.2 %</td><td><div class="share" role="img" aria-label="1.2 %"><i class="s-master" style="width:1.21%"></i></div></td></tr><tr><td class="sub">its Gram row, from the type rows</td><td class="num">17.5 s</td><td class="num">772,885</td><td class="num">22.6 µs</td><td class="num">2.4 %</td><td><div class="share" role="img" aria-label="2.4 %"><i class="s-master" style="width:2.41%"></i></div></td></tr><tr><td class="sub">Cholesky solves</td><td class="num">16.2 s</td><td class="num">744,376</td><td class="num">21.8 µs</td><td class="num">2.2 %</td><td><div class="share" role="img" aria-label="2.2 %"><i class="s-master" style="width:2.24%"></i></div></td></tr><tr><td class="sub">Cholesky removes</td><td class="num">8.04 s</td><td class="num">357,933</td><td class="num">22.5 µs</td><td class="num">1.1 %</td><td><div class="share" role="img" aria-label="1.1 %"><i class="s-master" style="width:1.11%"></i></div></td></tr><tr><td class="sub">the rest of its loop, and η = Ax</td><td class="num">40.9 s</td><td class="num"></td><td class="num"></td><td class="num">5.7 %</td><td><div class="share" role="img" aria-label="5.7 %"><i class="s-master" style="width:5.65%"></i></div></td></tr><tr class="fast"><td>Pricing</td><td class="num">184.4 s</td><td class="num">25,998</td><td class="num">7.09 ms</td><td class="num">25 %</td><td><div class="share" role="img" aria-label="25 %"><i class="s-price" style="width:25.48%"></i></div></td></tr><tr><td class="sub">best-insertion heuristic, 10 random orders</td><td class="num">50.8 s</td><td class="num">25,998</td><td class="num">1.96 ms</td><td class="num">7.0 %</td><td><div class="share" role="img" aria-label="7.0 %"><i class="s-price" style="width:7.02%"></i></div></td></tr><tr><td class="sub">their integer program, Gurobi on 16 threads</td><td class="num">133.5 s</td><td class="num">83</td><td class="num">1.61 s</td><td class="num">18 %</td><td><div class="share" role="img" aria-label="18 %"><i class="s-price" style="width:18.44%"></i></div></td></tr><tr><td>A new draw's right-hand side and warm start</td><td class="num">2.81 s</td><td class="num">100</td><td class="num">28.05 ms</td><td class="num">0.4 %</td><td><div class="share" role="img" aria-label="0.4 %"><i class="s-other" style="width:0.39%"></i></div></td></tr><tr><td>Storing the new column</td><td class="num">0.14 s</td><td class="num">25,940</td><td class="num">5.4 µs</td><td class="num">0.0 %</td><td><div class="share" role="img" aria-label="0.0 %"><i class="s-other" style="width:0.02%"></i></div></td></tr><tr><td>The rest: residual, stop tests</td><td class="num">0.23 s</td><td class="num"></td><td class="num"></td><td class="num">0.0 %</td><td><div class="share" role="img" aria-label="0.0 %"><i class="s-other" style="width:0.03%"></i></div></td></tr><tr class="group"><td colspan="6">Ours: the same draws in one process, 3.84 s with the timers (3.67 s without); on 16 processes 0.41 s</td></tr><tr class="fast"><td>Master: only the priced column enters</td><td class="num">1.66 s</td><td class="num">28,186</td><td class="num">58.9 µs</td><td class="num">43 %</td><td><div class="share" role="img" aria-label="43 %"><i class="s-master" style="width:43.18%"></i></div></td></tr><tr><td class="sub">Cholesky add, entering column</td><td class="num">0.21 s</td><td class="num">28,186</td><td class="num">7.3 µs</td><td class="num">5.3 %</td><td><div class="share" role="img" aria-label="5.3 %"><i class="s-master" style="width:5.35%"></i></div></td></tr><tr><td class="sub">its Gram row, from the type rows</td><td class="num">0.36 s</td><td class="num">56,372</td><td class="num">6.4 µs</td><td class="num">9.4 %</td><td><div class="share" role="img" aria-label="9.4 %"><i class="s-master" style="width:9.42%"></i></div></td></tr><tr><td class="sub">Cholesky solves (ratio steps)</td><td class="num">0.32 s</td><td class="num">46,938</td><td class="num">6.8 µs</td><td class="num">8.3 %</td><td><div class="share" role="img" aria-label="8.3 %"><i class="s-master" style="width:8.28%"></i></div></td></tr><tr><td class="sub">Cholesky removes</td><td class="num">0.06 s</td><td class="num">18,752</td><td class="num">3.4 µs</td><td class="num">1.6 %</td><td><div class="share" role="img" aria-label="1.6 %"><i class="s-master" style="width:1.64%"></i></div></td></tr><tr><td class="sub">the rest of the step</td><td class="num">0.71 s</td><td class="num"></td><td class="num"></td><td class="num">18 %</td><td><div class="share" role="img" aria-label="18 %"><i class="s-master" style="width:18.50%"></i></div></td></tr><tr class="fast"><td>Pricing: the longest path, one sweep</td><td class="num">0.64 s</td><td class="num">28,244</td><td class="num">22.5 µs</td><td class="num">17 %</td><td><div class="share" role="img" aria-label="17 %"><i class="s-price" style="width:16.53%"></i></div></td></tr><tr><td>The lower bound from the sweep</td><td class="num">0.12 s</td><td class="num">28,244</td><td class="num">4.2 µs</td><td class="num">3.1 %</td><td><div class="share" role="img" aria-label="3.1 %"><i class="s-other" style="width:3.11%"></i></div></td></tr><tr><td>η = Ax, the master's point</td><td class="num">0.45 s</td><td class="num">28,286</td><td class="num">15.8 µs</td><td class="num">12 %</td><td><div class="share" role="img" aria-label="12 %"><i class="s-other" style="width:11.65%"></i></div></td></tr><tr><td>Restoring the warm start</td><td class="num">0.01 s</td><td class="num">100</td><td class="num">139.8 µs</td><td class="num">0.4 %</td><td><div class="share" role="img" aria-label="0.4 %"><i class="s-other" style="width:0.36%"></i></div></td></tr><tr><td>A new draw's right-hand side</td><td class="num">0.77 s</td><td class="num">100</td><td class="num">7.73 ms</td><td class="num">20 %</td><td><div class="share" role="img" aria-label="20 %"><i class="s-other" style="width:20.13%"></i></div></td></tr><tr><td>Storing the new column</td><td class="num">0.05 s</td><td class="num">28,186</td><td class="num">1.7 µs</td><td class="num">1.2 %</td><td><div class="share" role="img" aria-label="1.2 %"><i class="s-other" style="width:1.23%"></i></div></td></tr><tr><td>The rest: residual, stop tests</td><td class="num">0.15 s</td><td class="num"></td><td class="num"></td><td class="num">3.8 %</td><td><div class="share" role="img" aria-label="3.8 %"><i class="s-other" style="width:3.80%"></i></div></td></tr></tbody></table></div>
+<p class="note">Shares are of each method's own loop. A piece's time leaves out the pieces timed inside it, so the rows of a method add up to its loop. SCD's master is our Lawson–Hanson code, which stands in for their CPLEX QP; its time grows with the stored columns (the gradient alone reads all of them 412,482 times). SCD's heuristic finds an improving type on most calls; their integer program runs when it fails: 83 times, at 1.61 s each.</p>
+<h4>One column-generation step</h4>
+<div class="tbl-wrap"><table><thead><tr><th></th><th class="num">SCD's method</th><th class="num">Ours</th><th class="num">Ratio</th></tr></thead><tbody><tr><td>Column-generation steps in the 100 draws (pricing calls)</td><td class="num">25,998</td><td class="num">28,244</td><td class="num">0.92</td></tr><tr><td>Columns added</td><td class="num">25,940</td><td class="num">28,186</td><td class="num"></td></tr><tr><td>Master, per step</td><td class="num">20.63 ms</td><td class="num">58.7 µs</td><td class="num">351×</td></tr><tr><td>Pricing, per step</td><td class="num">7.09 ms</td><td class="num">22.5 µs</td><td class="num">315×</td></tr><tr><td>Everything else, per step</td><td class="num">122.3 µs</td><td class="num">54.8 µs</td><td class="num">2.2×</td></tr><tr class="fast"><td>One step in all (ours: the timed run)</td><td class="num">27.84 ms</td><td class="num">136.0 µs</td><td class="num">205×</td></tr></tbody></table></div>
+<p>The loop's 1,785× is the product of three factors, from the untimed runs:</p><p class="formula">1,785× = 0.92 (SCD's steps ÷ ours) × 215 (cost of a step, one process each) × 9.0 (ours on 16 processes)</p><p>Ours takes more steps (28,244 against 25,998): it starts every draw from the same small support, where SCD's later draws find many of their columns already stored. Each of our steps is cheaper by 215×, and 16 processes run the draws 9.0× faster than one; not 16×, because each process starts its own copies and the last draws leave cores idle.</p>
+<h4>What differs, and what is the same</h4>
+<div class="tbl-wrap"><table><thead><tr><th></th><th>SCD's method</th><th>Ours</th></tr></thead><tbody><tr><td>Pricing</td><td>best-insertion heuristic over 10 random orders (1.96 ms); their integer program in Gurobi when it finds nothing (1.61 s)</td><td>the longest path through the graph, exact (21.5 µs)</td></tr><tr><td>Column store</td><td>one master for all draws, every column kept: 980 after the first draw, 25,940 after the last</td><td>every draw starts from the tightened solve's support, 308 columns</td></tr><tr><td>Master after each new column</td><td>Lawson–Hanson: a gradient over every stored column, any improving column may enter</td><td>only the priced column enters, then the ratio steps</td></tr><tr><td>Stop</td><td>shown below J<sub>N</sub> (42 draws), else solved to the optimum (58)</td><td>shown below J<sub>N</sub> (42), else shown above by the lower bound (58)</td></tr><tr><td>Processes</td><td>one; Gurobi's 16 threads inside the integer program</td><td>16 worker processes, one draw each at a time</td></tr><tr class="group"><td colspan="3">The same in both runs</td></tr><tr><td>Data and π̂</td><td>SCD's files, KS's estimator</td><td>the same</td></tr><tr><td>τ, the tightening set, the draws</td><td>the same random numbers, the same code</td><td>the same</td></tr><tr><td>The master's code</td><td>our Lawson–Hanson cone master, standing in for their CPLEX QP</td><td>the same code, entering one column</td></tr><tr><td>Results</td><td>J<sub>N</sub> = 55.33, p = 0.580</td><td>the same J<sub>N</sub> and p; the same decision on all 100 draws</td></tr></tbody></table></div>
+
+<h2 id="methods"><span class="num">4</span>The speed-ups</h2>
+<p>Each card says what changes, why the test's answer cannot change, and what it measured. All are built. The first
+four act on the distance solves, in <code>analysis/bootstrap_fast.py</code> (the first also as an option of the
+solver). The next three act on the shared steps, in <code>existing_methods/scd_test.py</code>, so SCD's method uses
+them too; the last, numba's disk cache, shortens every run's start.</p>
+<h3>In the bootstrap loop</h3>
+<div class="method"><div class="method-head"><h3>Enter-only master</h3><span class="pill pill-ok">built</span><span class="tag">bootstrap</span><span class="tag">solver</span><span class="tag tag-cpu">CPU</span></div><p class="lede-m">After a new column enters, the master is solved again, but the other stored columns are not searched for more to enter.</p><dl class="kv"><dt>Before</dt><dd>Lawson–Hanson (cone) and the primal active set (simplex) rescan every stored column after each entry and let any improving one in. In SCD's loop on the 100 draws: 14.9 Cholesky adds and 14.9 removes per new column, and a gradient over every stored column 412,482 times.</dd><dt>Change</dt><dd>Only the priced column may enter. The ratio steps that follow are unchanged, so the master stays optimal on its working set.</dd><dt>Same answer</dt><dd>Pricing maximizes over every rational type, stored or not. A stored column that should come back is priced again and re-enters from the store, so the stop tests and both bounds are those of the full master.</dd><dt>Measured</dt><dd>Master per column-generation step (section 3): 20.63 ms in SCD's loop → 58.7 µs in ours, with one Cholesky add per new column.</dd><dt>Where</dt><dd>The bootstrap's master in <code>analysis/bootstrap_fast.py</code>. Also an option of the distance solver: <code>method_args={"enter_only": True}</code> for <code>flow_cg</code>, off by default (<code>solver/master.py</code>, <code>solver/flow_cg/engine.py</code>, test <code>test_enter_only_master</code>); on this instance it halved one distance solve with the same certified bracket (<code>analysis/solver_enter_only.py</code> at commit 5ea6c7d).</dd></dl></div>
+<div class="method"><div class="method-head"><h3>Lower-bound stop</h3><span class="pill pill-ok">built</span><span class="tag">bootstrap</span></div><p class="lede-m">A draw also ends as soon as it is shown to be above J<sub>N</sub>.</p><dl class="kv"><dt>Before</dt><dd>SCD end a draw early only when its distance falls below J<sub>N</sub>. The other draws run to the exact optimum: 58 of the 100 draws in SCD's loop, 93 % of its time.</dd><dt>Change</dt><dd>Each pricing sweep yields a certified lower bound on the draw's distance (the polar-cone bound). Once its square exceeds J<sub>N</sub>/N, the draw counts as J* ≥ J<sub>N</sub> and stops.</dd><dt>Same answer</dt><dd>p is the share of draws with J* ≥ J<sub>N</sub>, so a draw needs that comparison, not J* itself. The bound proves the comparison, as SCD's upper bound proves the other side.</dd><dt>Measured</dt><dd>In ours (one process) those 58 draws end at their first lower bound above J<sub>N</sub>, after a median 388 columns each: 81 % of its loop. The other 42 end below J<sub>N</sub>, as in SCD's method.</dd></dl></div>
+<div class="method"><div class="method-head"><h3>Fixed warm start</h3><span class="pill pill-ok">built</span><span class="tag">bootstrap</span></div><p class="lede-m">Every draw starts from the tightened problem's solution, not from the draws before it.</p><dl class="kv"><dt>Before</dt><dd>SCD keep every column of every earlier draw: 980 stored after the first draw, 25,940 after the last. Each draw's master works over more columns, and their draws slow from 3.7 s each on the first ten to 10.0 s on the last ten (section 3's chart).</dd><dt>Change</dt><dd>Every draw starts from the support of the tightened solve, the mixture behind η̂τ; each recentered draw is a small perturbation of that point.</dd><dt>Same answer</dt><dd>A warm start only changes where the search begins; every draw is still solved to the same stops.</dd><dt>Measured</dt><dd>Ours starts every draw from the same 308 columns. In one process its draws take 38.9 ms each on the first ten and 38.0 ms on the last ten. The draws no longer depend on each other, which the next card uses.</dd></dl></div>
+<div class="method"><div class="method-head"><h3>Draws on parallel processes</h3><span class="pill pill-ok">built</span><span class="tag">bootstrap</span><span class="tag tag-cpu">CPU</span></div><p class="lede-m">The independent draws run on 16 worker processes, one per physical core of the Ryzen 9 9950X.</p><dl class="kv"><dt>What runs</dt><dd>Each worker is a separate Python process with its own copy of the graph, the pricer and a master. The main process hands out draw numbers and collects each draw's result. They are processes, not threads: a draw's many small numpy and numba steps hold Python's interpreter lock, so threads would wait on each other. The GPU is not used.</dd><dt>Measured</dt><dd>The same 100 draws: 3.67 s in one process → 0.41 s on 16 processes (9.0×); the whole test 11.0 s → 2.86 s, as τ's re-estimates also run on the workers. <code>bootstrap_fast.py</code> starts the workers first (0.06 s of the main process's time); each then imports its own copy of the solver and loads the compiled code while the main process runs its own steps.</dd><dt>How many</dt><dd>16 by default (<code>DEFAULT_WORKERS</code>), any other number with <code>--workers=N</code> or <code>bootstrap_test(..., workers=N)</code>; <code>0</code> runs everything in one process; a number above the machine's CPU count is capped to it.</dd><dt>Reproducible</dt><dd>In the seeded mode draw m has its own random stream, so the result does not depend on the number of workers. With the reference draws used here, one process and 16 reach the same J*, stop and columns on every draw.</dd><dt>Why not the GPU</dt><dd>A GPU runs groups of 32 threads on the same instruction, so it is fast when many identical operations run on different data. Here it prices one draw's sweep at a time: 25 launches of at most 51 threads, 618.6 µs a call against 22.5 µs on a CPU core (section 7).</dd></dl></div>
+<h3>Around the loop: the shared steps and the start</h3>
+<div class="method"><div class="method-head"><h3>Re-estimates on the workers</h3><span class="pill pill-ok">built</span><span class="tag">bootstrap</span><span class="tag">SCD's method too</span><span class="tag tag-cpu">CPU</span></div><p class="lede-m">The 1,000 re-estimates of π̂ behind τ, and the draws' π̂*, run on the worker processes, with the same random numbers.</p><dl class="kv"><dt>Before</dt><dd>One after another in the main process: 10.7 s for τ's 1,000. They come from one sequential random stream (SCD's design), which seemed to rule out spreading them.</dd><dt>Change</dt><dd>The main process steps the stream through each resample (drawing and discarding its household indices, 0.2 ms a resample) and hands the generator's state to a worker, which redraws the same households and re-estimates.</dd><dt>Same answer</dt><dd>The same households, so the same π̂*, bit for bit: τ = 0.059424 either way, and the 1,000 draws' π̂* equal (<code>tests/test_existing_methods.py</code>).</dd><dt>Measured</dt><dd>τ: 10.7 s → 0.77 s on 16 workers (plus 0.90 s to start them, overlapped with J<sub>N</sub>); the 1,000 draws' π̂* in 0.58 s.</dd><dt>Where</dt><dd><code>existing_methods/scd_test.py</code>: <code>pihat_draws</code>, <code>start_pool</code>; <code>bootstrap_fast.py</code> runs them on its own workers.</dd></dl></div>
+<div class="method"><div class="method-head"><h3>Compiled tightening set</h3><span class="pill pill-ok">built</span><span class="tag">bootstrap</span><span class="tag">SCD's method too</span><span class="tag tag-cpu">CPU</span></div><p class="lede-m">The tightening set's cycle checks and repairs run compiled; the random numbers stay numpy's, in the same order.</p><dl class="kv"><dt>Before</dt><dd>6.42 s for 1,000 types: 92 rounds of cycle check and repair per type on average (92,455 in all). 98 % of it was bookkeeping on a 25-node graph at 20–30 µs a scipy or numpy call: building scipy's sparse matrix 36 %, its strong components 27 %, the repair 20 %, listing the cyclic components 12 %; the random draws 1.9 %.</dd><dt>Change</dt><dd>One numba call per round repairs the budgets drawn in the round before and finds the strong components, with scipy's own algorithm (Pearce's iterative Tarjan, ported from <code>_traversal.pyx</code>), so the components come in scipy's order. Python only draws the random numbers, in the same order as before.</dd><dt>Same answer</dt><dd>The same 1,000 types, bit for bit, for five seeds (3 goods) and for 4 and 5 goods; the compiled components equal scipy's on 20,000 random graphs.</dd><dt>Measured</dt><dd>6.42 s → 0.33 s (19.3×).</dd><dt>Where</dt><dd><code>existing_methods/scd_test.py</code>: <code>tau_types</code>, <code>_tau_round</code>, <code>_scc_labels</code>.</dd></dl></div>
+<div class="method"><div class="method-head"><h3>Leaner estimator</h3><span class="pill pill-ok">built</span><span class="tag">bootstrap</span><span class="tag">SCD's method too</span><span class="tag tag-cpu">CPU</span></div><p class="lede-m">The same estimator with less overhead per call.</p><dl class="kv"><dt>Before</dt><dd>10.5 ms a re-estimate, for arithmetic that is tens of µs per year: dozens of small numpy and scipy calls per year, scipy's QR wrappers, and the BLAS libraries waking 24 threads for 10 × 10 matrices.</dd><dt>Change</dt><dd>LAPACK called directly (the routines, workspace sizes and memory layouts scipy uses), a compiled sort and running sum, <code>bincount</code> for the sums per patch, each power once, one BLAS thread while the main process re-estimates.</dd><dt>Same answer</dt><dd>The same numbers, bit for bit, for 3, 4 and 5 goods.</dd><dt>Measured</dt><dd>10.5 → 5.7 ms a re-estimate in one process (8.4 ms with BLAS's own threads).</dd><dt>Where</dt><dd><code>existing_methods/scd_test.py</code>: <code>pihat_endogenous</code>, <code>_qr_solve</code>, <code>_cdf_sums</code>, <code>one_blas_thread</code>.</dd></dl></div>
+<div class="method"><div class="method-head"><h3>numba's disk cache</h3><span class="pill pill-ok">built</span><span class="tag">solver</span><span class="tag">bootstrap</span><span class="tag">SCD's method too</span><span class="tag tag-cpu">CPU</span></div><p class="lede-m">Compiled CPU code is saved to disk and loaded by later runs, instead of compiled again in every process.</p><dl class="kv"><dt>Before</dt><dd>numba compiled every CPU kernel on its first use in each process: in the main process and again in each of the 16 workers. Our 100-draw test took 12.6 s with the cache off, 6.57 s of it the main process's warm-up; the rest of the compiling shows up in the steps that first call a kernel, and τ waits for the workers to finish theirs.</dd><dt>Change</dt><dd><code>cache=True</code> on every numba kernel of <code>solver/</code> and <code>existing_methods/</code>, from one switch, <code>NUMBA_CACHE</code> in <code>solver/defaults.py</code> (<code>SARP_RUM_NUMBA_CACHE=0</code> turns it off). The machine code is saved in <code>__pycache__</code>; numba compiles again when a kernel's file changes, when numba is upgraded, or on another CPU. No kernel calls a kernel of another file or reads another file's globals, so that check covers every kernel.</dd><dt>Same answer</dt><dd>The same machine code: the same draws with the cache off and on, and every test passes with it.</dd><dt>Measured</dt><dd>Our 100-draw test 12.6 s → 2.88 s; the warm-up 6.57 s → 0.29 s. The first run after a change compiles once and saves.</dd><dt>GPU code</dt><dd>The GPU kernels are CuPy's <code>RawKernel</code> and <code>RawModule</code>; CuPy already keeps their compiled code on disk (<code>~/.cupy/kernel_cache</code>).</dd></dl></div>
+
+<h2 id="results"><span class="num">5</span>How they add up</h2>
+<h4>From SCD's method to ours, on the same 100 draws</h4>
+<p>First the algorithm: our pricing (an exact longest path instead of their heuristic and integer program), the
+enter-only master, the lower-bound stop and the fixed warm start, still in one process. Then the draws on parallel
+processes. Section 3 splits the first factor into the number of steps and the cost of a step.</p>
+<div class="tbl-wrap"><table><thead><tr><th>Run</th><th>Draws solved on</th><th class="num">Bootstrap loop</th><th class="num">Faster than the row above</th><th class="num">Whole test</th><th>Decisions</th></tr></thead><tbody><tr><td>SCD's method (section 3)</td><td>1 process (Gurobi: 16 threads)</td><td class="num">723.8 s</td><td class="num"></td><td class="num">757.0 s</td><td>reference</td></tr><tr><td>Ours: our pricing, the enter-only master, the lower-bound stop, the fixed warm start</td><td>1 process</td><td class="num">3.67 s</td><td class="num">197×</td><td class="num">11.0 s</td><td>the same</td></tr><tr class="fast"><td>Ours, the draws on parallel processes</td><td>16 processes</td><td class="num">0.41 s</td><td class="num">9.0×</td><td class="num">2.86 s</td><td>the same</td></tr></tbody></table></div>
+<h4>The built pipeline, <code>analysis/bootstrap_fast.py</code>, whole test</h4>
+<p>The steps around the loop: the shared steps made faster (section 4) and numba's disk cache, on the same 100
+draws.</p>
+<div class="tbl-wrap"><table><thead><tr><th>Run, the same 100 draws</th><th class="num">Compile</th><th class="num">J<sub>N</sub></th><th class="num">τ</th><th class="num">Tightening set</th><th class="num">Tightened</th><th class="num">Draws' π̂*</th><th class="num">Loop</th><th class="num">Whole test</th><th class="num">p</th></tr></thead><tbody><tr><td>16 processes, first run: before the faster shared steps</td><td class="num"></td><td class="num">0.17 s</td><td class="num">10.7 s</td><td class="num">6.44 s</td><td class="num">0.08 s</td><td class="num">1.07 s</td><td class="num">0.39 s</td><td class="num">26.4 s</td><td class="num">0.580</td></tr><tr><td>16 processes, the faster shared steps, numba's cache off</td><td class="num">6.57 s</td><td class="num">0.15 s</td><td class="num">2.27 s</td><td class="num">0.91 s</td><td class="num">0.08 s</td><td class="num">0.06 s</td><td class="num">0.40 s</td><td class="num">12.6 s</td><td class="num"></td></tr><tr class="fast"><td>16 processes, the faster shared steps, the cache on</td><td class="num">0.27 s</td><td class="num">0.22 s</td><td class="num">0.79 s</td><td class="num">0.45 s</td><td class="num">0.08 s</td><td class="num">0.06 s</td><td class="num">0.41 s</td><td class="num">2.86 s</td><td class="num">0.580</td></tr><tr><td>One process</td><td class="num">2.4 ms</td><td class="num">0.15 s</td><td class="num">5.94 s</td><td class="num">0.33 s</td><td class="num">0.08 s</td><td class="num">0.60 s</td><td class="num">3.67 s</td><td class="num">11.0 s</td><td class="num">0.580</td></tr><tr><td>GPU pricing, the draws in the one process on the GPU</td><td class="num">0.51 s</td><td class="num">0.98 s</td><td class="num">0.61 s</td><td class="num">0.35 s</td><td class="num">0.36 s</td><td class="num">0.06 s</td><td class="num">21.0 s</td><td class="num">24.4 s</td><td class="num">0.580</td></tr></tbody></table></div>
+<p class="note">Every row reaches the same decision on every draw. The first run predates the shared-step speed-ups of section 4 (τ and the tightening set in the main process, uncompiled); its compiling was not timed apart. With the cache off every process compiles the numba code; with it on they load it from disk (the cache-off record keeps the times only). In one process, τ's 1,000 re-estimates run in the main process too. GPU pricing: section 7.</p>
+
+<h2 id="published"><span class="num">6</span>SCD's published time</h2>
+<p>SCD report 58,225 s for this test (KS data 1975–1999, 3 goods, 1,000 draws; their Table II, "Heur.–Upper Bounds") on a quad-core 2.6 GHz processor with CPLEX 12.8. Their code times only the bootstrap loop. On this machine their method's loop takes 723.8 s for the first 100 draws (section 3), and ours 0.41 s. Ours has also run all 1,000 draws: the loop in 3.00 s on 16 processes (36.1 s in one process), the whole test in 6.12 s. SCD's method has not been run for 1,000 draws here; the projection below stands in for it.</p><p class="note">With every column kept, SCD's draws keep getting slower (10.0 s each by draw 100). A fit to its first 100 draws (3.1 s a draw plus 0.28 s per 1,000 stored columns) puts 1,000 draws at 3.8–11.0 hours on this machine, its draws in one process as its method runs them (Gurobi on 16 threads), most of it in the master (our Lawson–Hanson code, standing in for their CPLEX QP): about 3.8 h if the columns a draw adds keep falling as over its first draws, about 11.0 h if its time per draw keeps rising as fast. Our draws do not slow down: in one process 36.7 ms a draw over the first 100, 36.1 ms over all 1,000.</p>
+
+<h2 id="device"><span class="num">7</span>CPU or GPU</h2>
+<p>In <code>flow_cg</code> the GPU only prices: the master, the π̂ re-estimates, τ and the tightening set run on
+the CPU whatever the device. <code>device="auto"</code> picks where the pricing sweep runs from the graph's size
+(<code>solver/defaults.py</code>): the CPU for a stored graph below 2,000,000 arcs, and in the dense layout below
+J = 13 budgets; the GPU above. This instance's graph has 686 nodes in 26 layers and
+21,281 arcs, so the solver prices it on the CPU. Nodes per layer, from the empty set (layer 0) to all 25
+years placed: 1, 4, 8, 15, 19, 23, 30, 36, 38, 35, 33, 35, 36, 34, 30, 29, 34, 37, 45, 51, 45, 31, 19, 11, 6, 1. The widest layer holds 51 nodes (layer 19).</p>
+<p>To document the GPU on this test anyway, <code>bootstrap_fast.py --device=gpu</code> prices every call on the
+GPU. Only one process may use the GPU, so the draws are solved one after another in that process, while the 16
+workers still re-estimate π̂ on the CPU. It reaches the same J*, stop and columns as the CPU on every draw:</p>
+<div class="tbl-wrap"><table><thead><tr><th>Ours, the same 100 draws</th><th class="num">Pricing calls</th><th class="num">Pricing</th><th class="num">Per call</th><th class="num">The rest of the loop</th><th class="num">Bootstrap loop</th><th class="num">Whole test</th></tr></thead><tbody><tr><td>CPU pricing, the draws in one process (timed)</td><td class="num">28,244</td><td class="num">0.64 s</td><td class="num">22.5 µs</td><td class="num">3.21 s</td><td class="num">3.84 s</td><td class="num">11.5 s</td></tr><tr><td>GPU pricing, the draws in one process</td><td class="num">28,244</td><td class="num">17.5 s</td><td class="num">618.6 µs</td><td class="num">3.49 s</td><td class="num">21.0 s</td><td class="num">24.4 s</td></tr><tr class="fast"><td>CPU pricing, the draws on 16 processes</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num">0.41 s</td><td class="num">2.86 s</td></tr></tbody></table></div>
+<p>A GPU call takes 618.6 µs, 28 times the 22.5 µs of a CPU core. A sweep's work
+(21,281 arcs) is tiny, so the call's time is its fixed cost: one kernel launch per layer, 25 in all, each with at
+most 51 busy threads, then the copies of the result back to the host for the backtrack. The rest of the loop costs
+about the same either way (3.21 s and 3.49 s).</p>
+<h4>Why not 16 CPU processes with GPU pricing</h4>
+<p>The masters could stay on the 16 processes and send their pricing calls to the one process that holds the GPU.
+The data are small (a residual of 715 numbers in, 25 patch rows out), so the transfer is not the problem. The GPU
+becomes a queue: the loop's calls pass through it one at a time, so they take at least 17.5 s however
+many processes feed it, plus a round trip between processes for each call. The 16 processes would mostly wait.</p>
+<h4>What would make the GPU pay</h4>
+<p>Batching. All draws share the graph and only the residual differs, so one call could price every draw that is
+waiting: one launch for the whole sweep (each layer fits in one thread block), one thread block per draw, and the
+backtrack on the GPU. The draws would advance in lockstep, with their masters on the CPU processes. On this
+instance that saves at most the pricing share of the loop (17 % in one process). It pays on graphs
+about 100 times larger, where a single GPU sweep already beats the CPU (the device rule's 2,000,000 arcs, measured
+by <code>analysis/device_rule.py</code> at commit 5ea6c7d). Section 8 lists it as a design.</p>
+
+<h2 id="next"><span class="num">8</span>Next steps</h2>
+<p>Our whole test is now 2.86 s for 100 draws; its largest pieces are τ (0.79 s), the tightening set (0.45 s), the loop (0.41 s). The designs below speed up the loop itself, which matters for more draws and larger instances.</p>
+<div class="method">
+  <div class="method-head"><h3>Batched sweep</h3><span class="pill pill-plan">design</span><span class="tag tag-cpu">CPU</span><span class="tag tag-gpu">GPU</span></div>
+  <p class="lede-m">One call prices the residuals of many draws at once.</p>
+  <dl class="kv">
+    <dt>How</dt><dd>The draws that are in a column-generation step advance together; one pricing call takes all
+    their residual vectors. On the GPU one launch then sweeps the whole graph for every draw, one thread block per
+    draw, so the call's fixed cost (section 7) is shared by all of them. On the CPU the batch spreads over cores in one
+    numba call, in place of separate processes.</dd>
+    <dt>Gain</dt><dd>On this instance at most the pricing share of the loop (section 7). It makes the GPU worthwhile
+    in the bootstrap where a single sweep is already faster there: stored graphs above 2,000,000 arcs, dense layouts
+    from J = 13.</dd>
+  </dl>
+</div>
+<div class="method">
+  <div class="method-head"><h3>Master in one compiled function</h3><span class="pill pill-plan">design</span><span class="tag tag-cpu">CPU</span></div>
+  <p class="lede-m">The enter-only step (Cholesky add, ratio steps) as a single numba function.</p>
+  <dl class="kv">
+    <dt>How</dt><dd>Entering the column, the ratio steps and the Cholesky updates run in compiled code, with no
+    Python between them.</dd>
+    <dt>Gain</dt><dd>In the profile the entering step is 43 % of our loop; 43 % of it is the Python between its Cholesky calls.</dd>
+  </dl>
+</div>
+
+<h2 id="review"><span class="num">9</span>For review</h2>
+<ol>
+  <li>SCD's method with 1,000 draws (section 6): CPU only, an estimated 3.8–11.0 hours; to run when
+  the machine is free.</li>
+  <li>Make <code>enter_only</code> the default for <code>flow_cg</code>? It halved a distance solve on this
+  instance with the same certified bracket (section 4), and the tests pass. It is measured on J = 25 with 3 goods
+  only; 4 and 5 goods should be checked first.</li>
+  <li>Keep the bootstrap in <code>analysis/</code>, so the solver stays distance-only, or give the package a
+  bootstrap entry point built on <code>bootstrap_fast.py</code>?</li>
+  <li>Build the batched sweep (CPU and GPU) next?</li>
+  <li>Keep the device rule as it is: it already routes by graph size, which is node density.</li>
+</ol>
+<h4>Reproduce</h4>
+<pre><code>cd analysis
+python -I scd_bootstrap.py ../data/ks_fes ../final_results/flow_results/scd_method_ks3_keep_all_100.json --pricing=scd --keep=all --threads=16 --reps=100 --tau-reps=1000 --verify=0    # SCD's method, about 13 min
+python -I bootstrap_fast.py ../data/ks_fes ../final_results/flow_results/bootstrap_fast_reference_w16_100.json --draws=reference --reps=100 --workers=16
+python -I shared_steps.py ../data/ks_fes ../final_results/flow_results/shared_steps.json         # section 4, the shared steps
+python -I profile_compare.py ../data/ks_fes ../final_results/flow_results/profile_compare.json   # section 3 (about 15 min)
+python -I profile_compare.py ../data/ks_fes ../final_results/flow_results/profile_compare.json --only=B   # ours alone, 1 min
+python -I numba_cache.py ../data/ks_fes ../final_results/flow_results/numba_cache.json           # the cache off and on
+python -I bootstrap_fast.py ../data/ks_fes ../final_results/flow_results/bootstrap_fast_reference_gpu_100.json --draws=reference --reps=100 --workers=16 --device=gpu    # section 7; alone on the GPU
+python -I bootstrap_fast.py ../data/ks_fes ../final_results/flow_results/bootstrap_fast_reference_w16_1000.json --draws=reference --reps=1000 --workers=16    # all 1,000 draws
+python -I bootstrap_fast.py ../data/ks_fes ../final_results/flow_results/bootstrap_fast_reference_w0_1000.json --draws=reference --reps=1000 --workers=0     # all 1,000 draws, one process
+python -I make_final_results.py                                              # ../final_results/Numerical1/
+python -I build_speedup_page.py                                               # this page</code></pre><p class="note">All steps with their outputs: <code>analysis/README.md</code>; the runs as CSV, one row each: <code>final_results/Numerical1/</code>. SCD's method from the repository root: <code>python -m existing_methods.scd_test data/ks_fes out.json --pricing=scd --keep=all --threads=16 --workers=16</code> (<code>existing_methods/README.md</code>).</p>
+<footer>sarp-rum-solver · github.com/mingxiz/sarp-rum-solver (private) · built by analysis/build_speedup_page.py from final_results/flow_results/profile_compare.json, scd_method_ks3_keep_all_100.json, bootstrap_fast_reference_w16_100.json, bootstrap_fast_reference_gpu_100.json, bootstrap_fast_reference_w16_1000.json, bootstrap_fast_reference_w0_1000.json, shared_steps.json and numba_cache.json · solver 0.1.6 (the 1,000-draw runs; the 100-draw runs were measured on 0.1.2, and 0.1.6 repeats them draw for draw) · GPU: NVIDIA GeForce RTX 5090 (32,607 MiB); Gurobi: yes; CPU: AMD Ryzen 9 9950X, 16 cores.</footer>
+</main>
+</div>
+</div>
+<script>
+(() => {
+  const fig = document.getElementById("draws-fig");
+  if (!fig) return;
+  const data = JSON.parse(document.getElementById("draws-data").textContent);
+  const svg = fig.querySelector("svg.chart"), tip = fig.querySelector(".tip");
+  const xh = svg.querySelector(".xhair"), dS = svg.querySelector(".hl-scd"), dO = svg.querySelector(".hl-ours");
+  const frame = fig.querySelector(".chart-frame");
+  const n = data.scd.length;
+  const fmt = (s) => s >= 10 ? s.toFixed(1) + " s" : s >= 0.1 ? s.toFixed(2) + " s" : (s * 1e3).toFixed(1) + " ms";
+  const ends = {lb: "stopped by the lower bound", distance: "stopped below J_N", priced: "solved to the optimum",
+                repeat: "stopped (repeat)"};
+  let cur = -1;
+  function row(cls, value, label) {
+    const r = document.createElement("div"); r.className = "tip-row";
+    const k = document.createElement("span"); k.className = "lkey " + cls;
+    const v = document.createElement("strong"); v.textContent = value;
+    const l = document.createElement("span"); l.className = "tip-n"; l.textContent = label;
+    r.append(k, v, l); return r;
+  }
+  function show(i) {
+    if (i < 0 || i >= n) return;
+    cur = i;
+    const x = data.x[i];
+    xh.setAttribute("x1", x); xh.setAttribute("x2", x); xh.style.display = "";
+    dS.setAttribute("cx", x); dS.setAttribute("cy", data.yS[i]); dS.style.display = "";
+    dO.setAttribute("cx", x); dO.setAttribute("cy", data.yO[i]); dO.style.display = "";
+    tip.replaceChildren();
+    const h = document.createElement("div"); h.className = "tip-h"; h.textContent = "Draw " + (i + 1);
+    tip.append(h,
+      row("lkey-scd", fmt(data.scd[i]), "SCD's method · " + data.cols[i].toLocaleString("en-US") + " columns stored"),
+      row("lkey-ours", fmt(data.ours[i]), "Ours · " + (ends[data.end[i]] || data.end[i])));
+    tip.hidden = false;
+    const box = svg.getBoundingClientRect(), fr = frame.getBoundingClientRect();
+    const px = box.left - fr.left + frame.scrollLeft + x / data.W * box.width;
+    const left = px + 14 + tip.offsetWidth > frame.scrollWidth ? px - 14 - tip.offsetWidth : px + 14;
+    tip.style.left = Math.max(4, left) + "px"; tip.style.top = "16px";
+  }
+  function hide() { xh.style.display = "none"; dS.style.display = "none"; dO.style.display = "none"; tip.hidden = true; }
+  function nearest(ev) {
+    const box = svg.getBoundingClientRect();
+    const x = (ev.clientX - box.left) / box.width * data.W;
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < n; i++) { const d = Math.abs(data.x[i] - x); if (d < bd) { bd = d; best = i; } }
+    return best;
+  }
+  const hit = svg.querySelector(".hit");
+  hit.addEventListener("pointermove", (ev) => show(nearest(ev)));
+  hit.addEventListener("pointerdown", (ev) => show(nearest(ev)));
+  hit.addEventListener("pointerleave", hide);
+  svg.addEventListener("focus", () => show(cur < 0 ? n - 1 : cur));
+  svg.addEventListener("blur", hide);
+  svg.addEventListener("keydown", (ev) => {
+    const k = {ArrowLeft: -1, ArrowRight: 1, Home: -n, End: n}[ev.key];
+    if (k === undefined) return;
+    ev.preventDefault();
+    show(Math.max(0, Math.min(n - 1, (cur < 0 ? n - 1 : cur) + k)));
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+{
+ "instance": "KS data 1975-1999, 3 goods",
+ "reps": 100,
+ "workers": 16,
+ "machine": "GPU: NVIDIA GeForce RTX 5090 (32,607 MiB); Gurobi: yes",
+ "finished": "2026-11-12 18:20:51",
+ "same_draws": true,
+ "off": {
+  "times": {
+   "start_workers": 0.05943929997738451,
+   "compile": 6.567228500003694,
+   "setup_and_pihat": 1.674088200001279,
+   "J_N": 0.1507963999756612,
+   "tau_set": 0.9106087000109255,
+   "tau": 2.2744701999763492,
+   "tightened": 0.07973180001135916,
+   "draws_pihat": 0.0630253000126686,
+   "write_warm_start": 0.009932499990100041,
+   "bootstrap_loop": 0.3951105000160169,
+   "stop_workers": 0.37982950001605786,
+   "total": 12.565422799991211
+  }
+ },
+ "on": {
+  "times": {
+   "start_workers": 0.05618670000694692,
+   "compile": 0.28605600001174025,
+   "setup_and_pihat": 0.3066374000045471,
+   "J_N": 0.19407409999985248,
+   "tau_set": 0.4588062999828253,
+   "tau": 0.7875956000061706,
+   "tightened": 0.07958729998790659,
+   "draws_pihat": 0.06280519999563694,
+   "write_warm_start": 0.009584400017047301,
+   "bootstrap_loop": 0.4088323999894783,
+   "stop_workers": 0.22674499999266118,
+   "total": 2.8780805000278633
+  }
+ }
+}

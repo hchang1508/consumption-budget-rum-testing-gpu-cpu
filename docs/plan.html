@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SARP-RUM Solver Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<style>
+
+:root {
+  --ground: #f2f4f6;
+  --surface: #ffffff;
+  --ink: #18202b;
+  --ink-2: #384352;
+  --muted: #667284;
+  --rule: #d4dae2;
+  --rule-2: #e6eaef;
+  --code-bg: #edf0f4;
+  --b1: #2b62b3;
+  --b2: #983a8a;
+  --b3: #0e7c67;
+  --accent: #b06500;
+  --accent-soft: #fbf0df;
+  --bad: #b23f2b;
+  --bad-soft: #f8e7e3;
+  --ok: #2c7a4c;
+  --ok-soft: #e4f1e8;
+  --region: #e9edf2;
+  --sans: "IBM Plex Sans Condensed", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
+  --serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0f1318;
+    --surface: #161b22;
+    --ink: #e3e7ed;
+    --ink-2: #c3cbd6;
+    --muted: #8d98a8;
+    --rule: #2b333e;
+    --rule-2: #212832;
+    --code-bg: #1c222b;
+    --b1: #78a8f3;
+    --b2: #d888ca;
+    --b3: #47c6a7;
+    --accent: #f0ac47;
+    --accent-soft: #3a2c16;
+    --bad: #f08b73;
+    --bad-soft: #3b231e;
+    --ok: #6fc995;
+    --ok-soft: #1b3325;
+    --region: #232a34;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0f1318;
+  --surface: #161b22;
+  --ink: #e3e7ed;
+  --ink-2: #c3cbd6;
+  --muted: #8d98a8;
+  --rule: #2b333e;
+  --rule-2: #212832;
+  --code-bg: #1c222b;
+  --b1: #78a8f3;
+  --b2: #d888ca;
+  --b3: #47c6a7;
+  --accent: #f0ac47;
+  --accent-soft: #3a2c16;
+  --bad: #f08b73;
+  --bad-soft: #3b231e;
+  --ok: #6fc995;
+  --ok-soft: #1b3325;
+  --region: #232a34;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.62;
+  font-optical-sizing: auto;
+}
+.wrap { max-width: 1060px; margin: 0 auto; padding: 0 16px 96px; }
+header.top { padding: 56px 0 28px; border-bottom: 1px solid var(--rule); }
+.eyebrow {
+  font-family: var(--sans); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted); margin: 0 0 10px;
+}
+h1 {
+  font-family: var(--sans); font-weight: 700; font-size: clamp(2.1rem, 5vw, 3.1rem);
+  line-height: 1.05; letter-spacing: -0.01em; margin: 0 0 14px; text-wrap: balance;
+}
+.lede { font-size: 1.18rem; line-height: 1.5; color: var(--ink-2); max-width: 46em; margin: 0 0 14px; }
+.meta { font-family: var(--sans); font-size: 0.92rem; color: var(--muted); max-width: 60em; margin: 0; }
+nav.toc { margin: 26px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 22px; }
+nav.toc a {
+  display: block; text-decoration: none; color: var(--ink); padding: 10px 0 0; border-top: 2px solid var(--ink);
+  font-family: var(--sans); font-weight: 600; font-size: 1.02rem; line-height: 1.25;
+}
+nav.toc a span { display: block; font-family: var(--serif); font-weight: 400; font-size: 0.9rem; color: var(--muted); margin-top: 4px; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--accent); border-top-color: var(--accent); }
+section { padding-top: 46px; }
+h2 {
+  font-family: var(--sans); font-weight: 700; font-size: 1.75rem; line-height: 1.15; margin: 0 0 6px;
+  text-wrap: balance; display: flex; gap: 14px; align-items: baseline;
+}
+h2 .num { color: var(--muted); font-weight: 600; }
+h3 { font-family: var(--sans); font-weight: 600; font-size: 1.2rem; margin: 30px 0 6px; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 1.04rem; margin: 0 0 18px; max-width: 46em; }
+p, ul, ol { max-width: 44em; }
+p { margin: 0 0 14px; }
+ul, ol { padding-left: 1.3em; margin: 0 0 14px; }
+li { margin: 4px 0; }
+a { color: var(--b1); text-underline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+var { font-style: italic; font-family: var(--serif); }
+var.hat { font-family: Cambria, "Times New Roman", "STIX Two Text", serif; }
+sub, sup { font-size: 0.72em; line-height: 0; }
+.mono, code { font-family: var(--mono); font-size: 0.86em; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 3px; }
+strong { font-weight: 600; }
+.b1 { color: var(--b1); } .b2 { color: var(--b2); } .b3 { color: var(--b3); }
+.dm {
+  font-family: var(--serif); font-size: 1.06rem; margin: 10px 0 16px; padding: 10px 16px;
+  background: var(--surface); border: 1px solid var(--rule-2); border-radius: 4px; max-width: 44em;
+  overflow-x: auto; line-height: 1.7;
+}
+.dm.ip { max-width: 56em; font-size: 1rem; }
+.dm.ip div { margin: 3px 0; }
+.dm.ip .tag { display: inline-block; min-width: 5.6em; font-family: var(--sans); font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.box { margin: 18px 0 20px; padding: 14px 18px 4px; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); max-width: 46em; }
+.box .label { font-family: var(--sans); font-weight: 600; font-size: 0.76rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.box.find { border-color: var(--accent); background: var(--accent-soft); }
+.box.find .label { color: var(--accent); }
+figure { margin: 22px 0 26px; }
+.fig { background: var(--surface); border: 1px solid var(--rule-2); border-radius: 4px; padding: 14px; overflow-x: auto; }
+.fig svg { display: block; width: 100%; height: auto; min-width: 560px; }
+figcaption { font-family: var(--sans); font-size: 0.93rem; color: var(--ink-2); margin-top: 8px; max-width: 58em; line-height: 1.45; }
+figcaption b { font-weight: 600; color: var(--ink); }
+.tblwrap { overflow-x: auto; margin: 14px 0 20px; background: var(--surface); border: 1px solid var(--rule-2); border-radius: 4px; }
+table { border-collapse: collapse; font-family: var(--sans); font-size: 0.93rem; font-variant-numeric: tabular-nums; width: 100%; }
+th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--rule-2); white-space: nowrap; }
+th { font-weight: 600; color: var(--ink-2); background: var(--surface); vertical-align: bottom; }
+thead th { border-bottom: 1px solid var(--rule); }
+td.l, th.l { text-align: left; }
+td.c, th.c { text-align: center; }
+td.cw { white-space: normal; min-width: 14em; line-height: 1.5; }
+tbody tr:last-child td { border-bottom: 0; }
+td[rowspan] { vertical-align: top; border-right: 1px solid var(--rule-2); }
+.cap { font-family: var(--sans); font-size: 0.88rem; color: var(--muted); padding: 8px 10px 10px; margin: 0; max-width: none; }
+.amat td { padding: 4px 6px; text-align: center; }
+.amat td.l { text-align: left; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+.zero { color: var(--rule); }
+.yes { color: var(--ok); font-weight: 600; }
+.no { color: var(--muted); }
+.bad-t { color: var(--bad); font-weight: 600; }
+.one { font-family: var(--mono); font-weight: 600; color: var(--ink); }
+.nil { font-family: var(--mono); color: var(--muted); }
+.own { font-family: var(--mono); color: var(--muted); opacity: 0.55; }
+.bits { font-family: var(--mono); font-size: 0.86rem; white-space: pre; }
+.sm { font-size: 0.82em; color: var(--muted); font-weight: 400; }
+.via { color: var(--muted); white-space: nowrap; }
+ul.paths { list-style: none; padding-left: 0; font-family: var(--sans); max-width: 60em; }
+ul.paths li { margin: 6px 0; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+.tg { width: 100%; border-collapse: separate; border-spacing: 4px; font-size: 0.86rem; }
+.tg th { background: none; border: 0; padding: 2px 4px; text-align: center; font-weight: 600; }
+.tg td { border: 0; text-align: center; padding: 7px 2px; border-radius: 3px; line-height: 1.2; white-space: normal; }
+.tg td.ok { background: var(--ok-soft); color: var(--ok); }
+.tg td.bad { background: var(--bad-soft); color: var(--bad); }
+.tg td small { display: block; font-size: 0.74rem; color: var(--ink-2); }
+.tg caption { caption-side: top; text-align: left; font-family: var(--sans); font-weight: 600; padding-bottom: 4px; }
+.steps { counter-reset: st; list-style: none; padding-left: 0; }
+.steps > li { counter-increment: st; position: relative; padding-left: 2.1em; margin: 10px 0; }
+.steps > li::before {
+  content: counter(st); position: absolute; left: 0; top: 0.05em; width: 1.5em; height: 1.5em; border-radius: 50%;
+  border: 1.5px solid var(--ink-2); font-family: var(--sans); font-weight: 600; font-size: 0.82em; text-align: center; line-height: 1.45em;
+}
+.pipe { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; margin: 16px 0 22px; max-width: 62em; }
+.pipe > div { flex: 1 1 140px; border: 1px solid var(--rule); background: var(--surface); border-radius: 4px; padding: 8px 12px; font-family: var(--sans); font-size: 0.92rem; line-height: 1.3; }
+.pipe > div b { display: block; font-weight: 600; }
+.pipe > div span { color: var(--muted); font-size: 0.85rem; }
+.pipe > div.arr { flex: 0 0 auto; border: 0; background: none; padding: 0; align-self: center; color: var(--muted); font-size: 1.2rem; }
+@media (max-width: 600px) { .pipe > div.arr { display: none; } }
+pre { background: var(--code-bg); border-radius: 4px; padding: 12px 14px; overflow-x: auto; font-family: var(--mono); font-size: 0.82rem; line-height: 1.5; max-width: 56em; margin: 10px 0 18px; }
+pre .cm { color: var(--muted); }
+details { margin: 10px 0 18px; max-width: 60em; }
+summary { cursor: pointer; font-family: var(--sans); font-weight: 600; color: var(--ink-2); }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 820px) { .two { grid-template-columns: 1fr; } }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 0.97rem; margin: 6px 0 14px; max-width: 46em; }
+.kv dt { font-family: var(--sans); font-weight: 600; color: var(--ink-2); }
+.kv dd { margin: 0; }
+.chip { display: inline-block; font-family: var(--sans); font-size: 0.78rem; font-weight: 600; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--rule); color: var(--ink-2); vertical-align: 1px; }
+.pages { display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--sans); font-size: 0.92rem; margin: 0 0 18px; }
+.pages a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--rule); }
+.pages a:hover, .pages a:focus-visible { color: var(--accent); border-bottom-color: var(--accent); }
+.pages .here { color: var(--accent); font-weight: 600; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule); font-family: var(--sans); font-size: 0.88rem; color: var(--muted); }
+/* svg */
+svg text { font-family: var(--sans); fill: var(--ink); }
+svg .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+svg .tick { fill: var(--muted); font-size: 12px; }
+svg .lbl { font-size: 14px; }
+svg .halo { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+svg .s-b1 { stroke: var(--b1); } svg .s-b2 { stroke: var(--b2); } svg .s-b3 { stroke: var(--b3); } svg .s-acc { stroke: var(--accent); }
+svg .f-b1 { fill: var(--b1); } svg .f-b2 { fill: var(--b2); } svg .f-b3 { fill: var(--b3); } svg .f-acc { fill: var(--accent); }
+svg .budget { stroke-width: 3; fill: none; stroke-linecap: round; }
+svg .cross { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.5; }
+svg .node { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.3; }
+svg .node-t { font-size: 13.5px; font-weight: 600; }
+svg .arc { fill: none; stroke-width: 1.5; }
+svg .arc-hi { fill: none; stroke-width: 3.4; stroke: var(--accent); }
+svg .layer { fill: var(--muted); font-size: 12px; }
+svg .reg { fill: var(--region); stroke: var(--ink-2); stroke-width: 1; }
+svg .reg-hi1 { fill: var(--b1); fill-opacity: 0.28; stroke: var(--b1); stroke-width: 2; }
+svg .reg-hi2 { fill: var(--b2); fill-opacity: 0.28; stroke: var(--b2); stroke-width: 2; }
+svg .reg-hi3 { fill: var(--b3); fill-opacity: 0.28; stroke: var(--b3); stroke-width: 2; }
+svg .small { font-size: 12px; fill: var(--ink-2); }
+svg .ttl { font-size: 14px; font-weight: 600; }
+svg .mono-t { font-family: var(--mono); font-size: 12px; fill: var(--ink-2); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+@media (max-width: 600px) { body { font-size: 16px; } h2 { font-size: 1.45rem; } }
+
+td.err { color: var(--bad); font-weight: 600; }
+td.warn { color: var(--accent); font-weight: 600; }
+pre.file { background: var(--surface); border: 1px solid var(--rule-2); }
+.fname { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); margin: 14px 0 -6px; }
+svg .box-t { font-size: 13.5px; font-weight: 600; }
+svg .box-s { font-size: 12px; fill: var(--ink-2); }
+svg .bx { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.3; }
+svg .bx-hi { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <p class="eyebrow">sarp-rum-solver · solver design · 11 November 2026</p>
+  <nav class="pages" aria-label="Pages"><a href="understanding.html">Understanding notes</a><span class="here">Solver plan</span><a href="solver.html">Solvers</a><a href="speedup.html">Speed-ups</a></nav>
+  <h1>SARP-RUM Solver Plan</h1>
+  <p class="lede">This page sets out what the solver takes as input and how each patch is named and ordered. It then covers how the input is checked against the prices, the construction from prices to flow graph, and the solver itself: Flow-CG (<code>flow_cg</code>) and three other methods, modelled on d-rum's solver. It was written for version 0.1; the solver in <code>solver/</code> is now version 0.1.2, and this page describes the code as it is, with 0.1 kept as history in §7.</p>
+  <p class="meta">Version 0.1.2 of the solver is in <code>solver/</code>; the <a href="solver.html">Solvers</a> page documents it as built, in the layout of d-rum's solver page, with a profile of <code>flow_cg</code>. This page keeps the design and its decisions. The scope of the solver is the distance only: KS's test (tightening, bootstrap critical values) is not part of the solver; it is reproduced in <code>existing_methods/</code> and <code>analysis/</code> for the comparison with SCD (<a href="speedup.html">Speed-ups</a>). The examples are the 2-good, 3-budget example of the <a href="understanding.html">understanding notes</a> and the FES block 1975–1981 with 3 goods (FES: the UK Family Expenditure Survey, the data of KS's application, which SCD use too; "the KS data" on the Solvers page). Numbers marked <span class="chip">ours</span> were computed by the scripts that are in the repository at commit 5ea6c7d (<code>analysis/</code>). KS is Kitamura and Stoye (2018, Econometrica), who define the test; SCD is Smeulders, Cherchye and De Rock (2021, Econometrica), who compute it by column generation. SCD's replication code, <a href="https://github.com/BSmeulders/RandomUtilitywithCG">BSmeulders/RandomUtilitywithCG</a> (C++, with KS's Matlab files), is where the FES input files come from.</p>
+  <nav class="toc" aria-label="Contents">
+    <a href="#input">1 · The input<span>normalized prices and patch probabilities</span></a>
+    <a href="#labels">2 · Labels and order<span>how a patch is named, and the order of <var class="hat">π̂</var></span></a>
+    <a href="#files">3 · Files and calls<span>CSV, JSON, Python; the two examples</span></a>
+    <a href="#checks">4 · Checking x against p<span>what is checked, and the messages</span></a>
+    <a href="#build">5 · Construction<span>prices → patches → graph</span></a>
+    <a href="#engine">6 · Flow-CG<span>the engine, mapped onto d-rum's flow_cg</span></a>
+    <a href="#v01">7 · Version 0.1<span>the class, four methods, the checks</span></a>
+    <a href="#gpu">8 · The GPU after construction<span>where it helps, measured</span></a>
+    <a href="#next">9 · Decisions and next steps<span>what is settled, what comes next</span></a>
+  </nav>
+</header>
+
+<!-- ============================================================ 1 -->
+<section id="input">
+<h2><span class="num">1</span>The input</h2>
+<p class="sub">Two arrays: the normalized prices <var>P</var>, and one probability per patch.</p>
+
+<dl class="kv">
+  <dt>prices <var>P</var></dt><dd><var>J</var> × <var>K</var>, positive. Row <var>j</var> is <var>p</var><sub><var>j</var></sub>: year <var>j</var>'s prices divided by the spending at which the test is run (KS use the year's median total spending). Budget <var>j</var> is then {<var>y</var> ≥ 0 : <var>p</var><sub><var>j</var></sub><sup>⊤</sup><var>y</var> = 1}, so every right-hand side is 1. Row order fixes the budgets' numbering.</dd>
+  <dt>probabilities <var class="hat">π̂</var></dt><dd>For each budget <var>j</var>, one number per patch of <var>j</var>: the share of year-<var>j</var> households whose bundle lies in that patch. Each budget's numbers sum to 1. Each number carries its patch's <strong>label</strong> (§2).</dd>
+</dl>
+
+<p>The solver builds the patches from <var>P</var> itself (§5) and checks that the labels in <var class="hat">π̂</var> match them (§4). It needs no bundles, households or spending levels.</p>
+
+<p><strong>Where <var class="hat">π̂</var> comes from is not the solver's business.</strong> KS estimate it with a series regression on log spending at the median, with a control function for endogenous spending. Their code is in <code>RUMCG_71_EndogenousStatistic.m</code> and SCD's <code>Endogenous.cpp</code>. A plain frequency count, as on the understanding page, also works. The solver takes <var class="hat">π̂</var> as given. A small helper turns household shares into frequencies (§3), for examples and tests.</p>
+
+<p><strong>The FES prices.</strong> The files <code>3goods-p75.csv</code> … in the SCD repository already hold normalized prices. For 1975 they are (0.034969, 0.034969, 0.034969): price indices of 1 divided by the median spending of 28.597. The block 1975–1981:</p>
+<p class="fname">prices.csv (FES 1975–1981, 3 goods)</p>
+<pre class="file">budget,food,nondurables,services
+1975,0.034969,0.034969,0.034969
+1976,0.040125,0.036858,0.039335
+1977,0.042476,0.036688,0.038246
+1978,0.040630,0.036801,0.038129
+1979,0.038035,0.033305,0.034462
+1980,0.037077,0.033435,0.036687
+1981,0.038110,0.034570,0.040620</pre>
+</section>
+
+<!-- ============================================================ 2 -->
+<section id="labels">
+<h2><span class="num">2</span>Labels and order</h2>
+<p class="sub">A patch is named by its bits. The order of <var class="hat">π̂</var> is the KS order, but labelled input does not depend on order.</p>
+
+<p><strong>The label</strong> of a patch of budget <var>j</var> is a string of <var>J</var> characters, one per budget in row order:</p>
+<ul>
+  <li><code>1</code> at position ℓ: the patch lies below budget ℓ, so its bundles were affordable at ℓ's prices (<var>p</var><sub>ℓ</sub><sup>⊤</sup><var>y</var> &lt; 1);</li>
+  <li><code>0</code>: it lies above budget ℓ (<var>p</var><sub>ℓ</sub><sup>⊤</sup><var>y</var> &gt; 1);</li>
+  <li><code>-</code> at position <var>j</var>, its own budget.</li>
+</ul>
+<p>The same information goes by other names:</p>
+<ul>
+  <li>the note's below-set <var>L</var><sub><var>i</var>|<var>j</var></sub>, the positions holding 1;</li>
+  <li>the solver's internal 64-bit <strong>mask</strong> Σ<sub>ℓ∈<var>L</var></sub> 2<sup>ℓ−1</sup>, with budget 1 as the lowest bit;</li>
+  <li>a row of KS's matrix <var>X</var>: +1 above, −1 below, 0 own;</li>
+  <li>SCD's C++ <code>patches[j][i][ℓ]</code>: 1 below, 0 otherwise.</li>
+</ul>
+
+<p><strong>The order.</strong> <var class="hat">π̂</var> is stacked budget by budget, 1 to <var>J</var>. Within a budget, patches are sorted by their label read left to right, with 0 before 1. This is the row order of KS's <var>X</var>: their LP tree visits budgets 1 to <var>J</var> and tries "above" first. SCD's C++ code visits budgets from <var>J</var> down and tries "below" first, so its order is descending mask. With three goods or more, a budget's patches have no natural order along anything.</p>
+<p><strong>The Overleaf note</strong> fixes no order in general: "Each budget ℬ<sub><var>j</var></sub> is a disjoint union of <var>I<sub>j</sub></var> patches, which we enumerate as <var>x</var><sub>1|<var>j</var></sub>, …, <var>x</var><sub><var>I<sub>j</sub></var>|<var>j</var></sub>" (§2.1). Its 2-good examples number the patches "in increasing order of <var>y</var><sub>1</sub>": §4.1.1 says so, the caption of its Figure 3 repeats it, and Figures 1 and 2 follow the same rule. The understanding notes use those names. That order agrees with KS's on some budgets only: on budget 1 of the 3-budget example but not on budgets 2 and 3 (table below), and on budget 2 of Figure 1 but not on budget 1. Since it exists only for two goods, the solver accepts it as <code>order="y1"</code> and keeps KS's as the default. Hence the rule:</p>
+<div class="box find">
+<p class="label">The rule</p>
+<p>The default order is KS's, for input and output. A vector without labels is read in the KS order unless <code>order=</code> says otherwise: <code>"scd_cpp"</code> for SCD's C++ output, <code>"mask"</code> for ascending mask, or <code>"y1"</code> for two goods numbered along each line (the note's examples). Its length must match the number of patches of each budget. With labels, order does not matter.</p>
+</div>
+
+<h3>The example</h3>
+<div class="tblwrap"><table class=""><thead><tr><th class="l">budget</th><th class="l">label</th><th class="l">below-set L</th><th>mask</th><th class="l">name on the understanding page</th><th><var class="hat">π̂</var></th><th>position, KS order</th><th>position, SCD C++ order</th></tr></thead>
+<tbody>
+<tr><td class="l"><span class="b1">1</span></td><td class="l"><code>-00</code></td><td class="l">∅</td><td>0</td><td class="l"><var>x</var><sub>1|1</sub></td><td>0.2</td><td>1</td><td>3</td></tr>
+<tr><td class="l"><span class="b1">1</span></td><td class="l"><code>-10</code></td><td class="l">{2}</td><td>2</td><td class="l"><var>x</var><sub>2|1</sub></td><td>0.5</td><td>2</td><td>2</td></tr>
+<tr><td class="l"><span class="b1">1</span></td><td class="l"><code>-11</code></td><td class="l">{2,3}</td><td>6</td><td class="l"><var>x</var><sub>3|1</sub></td><td>0.3</td><td>3</td><td>1</td></tr>
+<tr><td class="l"><span class="b2">2</span></td><td class="l"><code>1-0</code></td><td class="l">{1}</td><td>1</td><td class="l"><var>x</var><sub>1|2</sub></td><td>0.4</td><td>3</td><td>2</td></tr>
+<tr><td class="l"><span class="b2">2</span></td><td class="l"><code>0-0</code></td><td class="l">∅</td><td>0</td><td class="l"><var>x</var><sub>2|2</sub></td><td>0.4</td><td>1</td><td>3</td></tr>
+<tr><td class="l"><span class="b2">2</span></td><td class="l"><code>0-1</code></td><td class="l">{3}</td><td>4</td><td class="l"><var>x</var><sub>3|2</sub></td><td>0.2</td><td>2</td><td>1</td></tr>
+<tr><td class="l"><span class="b3">3</span></td><td class="l"><code>11-</code></td><td class="l">{1,2}</td><td>3</td><td class="l"><var>x</var><sub>1|3</sub></td><td>0.3</td><td>3</td><td>1</td></tr>
+<tr><td class="l"><span class="b3">3</span></td><td class="l"><code>01-</code></td><td class="l">{2}</td><td>2</td><td class="l"><var>x</var><sub>2|3</sub></td><td>0.3</td><td>2</td><td>2</td></tr>
+<tr><td class="l"><span class="b3">3</span></td><td class="l"><code>00-</code></td><td class="l">∅</td><td>0</td><td class="l"><var>x</var><sub>3|3</sub></td><td>0.4</td><td>1</td><td>3</td></tr>
+</tbody></table><p class="cap">The example's nine patches. The understanding page numbered each budget's patches along its line (by y<sub>1</sub>); that order exists only for two goods. Mask: budget ℓ is bit ℓ − 1. <span class="chip">ours</span></p></div>
+<p>In the KS order, the example's <var class="hat">π̂</var> is (0.2, 0.5, 0.3 | 0.4, 0.2, 0.4 | 0.4, 0.3, 0.3). On the understanding page it was (0.2, 0.5, 0.3 | 0.4, 0.4, 0.2 | 0.3, 0.3, 0.4) in line order: same numbers, different order within budgets 2 and 3.</p>
+
+<h3>Three goods, three budgets</h3>
+<p>With three goods there is no line to number patches along, but the KS order still applies. Take budgets with prices (1, 1, 1), (1, 1, 2) and (1, 2, 1) and spending 6, 8 and 11, so <var>p</var><sub>1</sub> = (1/6, 1/6, 1/6), <var>p</var><sub>2</sub> = (1/8, 1/8, 1/4) and <var>p</var><sub>3</sub> = (1/11, 2/11, 1/11). Every pair of budgets crosses. On each triangle, the two other budgets' lines would meet where all three budgets meet, at (−1, 5, 2), which is outside. So each budget is cut by two lines that do not cross: it has 3 patches, and one of its 4 possible labels does not occur.</p>
+<div class="tblwrap"><table class=""><thead><tr><th class="l">budget</th><th>KS position</th><th class="l">label</th><th class="l">a bundle in the patch</th><th class="l">its cost at the other two price vectors</th><th class="l">label that does not occur</th></tr></thead>
+<tbody>
+<tr><td class="l"><span class="b1">1</span></td><td>1</td><td class="l"><code>-01</code></td><td class="l">(1, 1, 4)</td><td class="l">5/4 at budget 2's prices, 7/11 at budget 3's prices</td><td class="l"><code>-00</code></td></tr>
+<tr><td class="l"><span class="b1">1</span></td><td>2</td><td class="l"><code>-10</code></td><td class="l">(1/4, 11/2, 1/4)</td><td class="l">25/32 at budget 2's prices, 23/22 at budget 3's prices</td><td class="l"></td></tr>
+<tr><td class="l"><span class="b1">1</span></td><td>3</td><td class="l"><code>-11</code></td><td class="l">(2, 3, 1)</td><td class="l">7/8 at budget 2's prices, 9/11 at budget 3's prices</td><td class="l"></td></tr>
+<tr><td class="l"><span class="b2">2</span></td><td>1</td><td class="l"><code>0-0</code></td><td class="l">(1, 6, 1/2)</td><td class="l">5/4 at budget 1's prices, 27/22 at budget 3's prices</td><td class="l"><code>1-0</code></td></tr>
+<tr><td class="l"><span class="b2">2</span></td><td>2</td><td class="l"><code>0-1</code></td><td class="l">(4, 2, 1)</td><td class="l">7/6 at budget 1's prices, 9/11 at budget 3's prices</td><td class="l"></td></tr>
+<tr><td class="l"><span class="b2">2</span></td><td>3</td><td class="l"><code>1-1</code></td><td class="l">(1, 1, 3)</td><td class="l">5/6 at budget 1's prices, 6/11 at budget 3's prices</td><td class="l"></td></tr>
+<tr><td class="l"><span class="b3">3</span></td><td>1</td><td class="l"><code>00-</code></td><td class="l">(4, 2, 3)</td><td class="l">3/2 at budget 1's prices, 3/2 at budget 2's prices</td><td class="l"><code>10-</code></td></tr>
+<tr><td class="l"><span class="b3">3</span></td><td>2</td><td class="l"><code>01-</code></td><td class="l">(3/2, 9/2, 1/2)</td><td class="l">13/12 at budget 1's prices, 7/8 at budget 2's prices</td><td class="l"></td></tr>
+<tr><td class="l"><span class="b3">3</span></td><td>3</td><td class="l"><code>11-</code></td><td class="l">(1/4, 21/4, 1/4)</td><td class="l">23/24 at budget 1's prices, 3/4 at budget 2's prices</td><td class="l"></td></tr>
+</tbody></table><p class="cap">A cost above 1 means the bundle was not affordable at those prices (bit 0); below 1, affordable (bit 1). Patches from the vertex method; bundles and costs in exact arithmetic. <span class="chip">ours</span></p></div>
+<p>An unlabelled <var class="hat">π̂</var> for this instance is therefore read as (π<sub><code>-01</code></sub>, π<sub><code>-10</code></sub>, π<sub><code>-11</code></sub> | π<sub><code>0-0</code></sub>, π<sub><code>0-1</code></sub>, π<sub><code>1-1</code></sub> | π<sub><code>00-</code></sub>, π<sub><code>01-</code></sub>, π<sub><code>11-</code></sub>). The rule is well defined for any number of goods and budgets:</p>
+<ul>
+  <li>every patch has a label, one bit per other budget;</li>
+  <li>no two patches of a budget share one, because the bundles with a given label form one convex piece;</li>
+  <li>distinct 0/1 strings sorted left to right never tie;</li>
+  <li>it is exactly the order in which KS's LP tree emits patches, since the tree visits budgets 1 to <var>J</var> and tries "above" first.</li>
+</ul>
+<p>It needs only that no two budgets have identical normalized prices (§4) and that only patches with positive volume count. It depends on the numbering of the budgets, as in KS's code, and not on the numbering of the goods.</p>
+
+<h3>FES, budget 1975</h3>
+<div class="tblwrap"><table class=""><thead><tr><th class="l">label (1975 … 1981)</th><th class="l">below-set</th><th>mask</th><th>households</th><th>frequency</th><th>KS order</th><th>SCD C++ order</th><th>ascending mask</th></tr></thead>
+<tbody>
+<tr><td class="l"><code>-000000</code></td><td class="l">∅</td><td>0</td><td>1,250</td><td>0.828363</td><td>1</td><td>5</td><td>1</td></tr>
+<tr><td class="l"><code>-000010</code></td><td class="l">{1980}</td><td>32</td><td>1</td><td>0.000663</td><td>2</td><td>3</td><td>3</td></tr>
+<tr><td class="l"><code>-000100</code></td><td class="l">{1979}</td><td>16</td><td>208</td><td>0.137840</td><td>3</td><td>4</td><td>2</td></tr>
+<tr><td class="l"><code>-000110</code></td><td class="l">{1979, 1980}</td><td>48</td><td>50</td><td>0.033135</td><td>4</td><td>2</td><td>4</td></tr>
+<tr><td class="l"><code>-000111</code></td><td class="l">{1979, 1980, 1981}</td><td>112</td><td>0</td><td>0.000000</td><td>5</td><td>1</td><td>5</td></tr>
+</tbody></table><p class="cap">Budget 1975 in the block 1975–1981: 1,509 households. The frequency is households / 1,509; KS's own <var class="hat">π̂</var> comes from their series estimator instead. <span class="chip">ours</span></p></div>
+<p>All three orders differ, even on this small budget. In ascending mask order the patch below 1979 only comes before the patch below 1980 only (16 &lt; 32), because the mask counts budget 1 as its lowest bit. In the KS order it is the other way round: the label is read from the left, so its 1979 digit counts for more than its 1980 digit, and the patch with a 1 there sorts later.</p>
+</section>
+
+<!-- ============================================================ 3 -->
+<section id="files">
+<h2><span class="num">3</span>Files and calls</h2>
+<p class="sub">Long-format CSV, one row per patch. The same in JSON or in Python.</p>
+
+<div class="two">
+<div>
+<p class="fname">prices.csv (the example, raw prices and spending)</p>
+<pre class="file">budget,food,other,spending
+1,2,1,9
+2,3,4,24
+3,1,4,12</pre>
+<p>A <code>spending</code> column, if present, divides its row, so exact prices can be typed as they are. Without one, the rows must already be normalized.</p>
+</div>
+<div>
+<p class="fname">pihat.csv (the example)</p>
+<pre class="file">budget,label,pi
+1,-00,0.2
+1,-10,0.5
+1,-11,0.3
+2,0-0,0.4
+2,0-1,0.2
+2,1-0,0.4
+3,00-,0.4
+3,01-,0.3
+3,11-,0.3</pre>
+<p><code>budget</code> refers to the first column of prices.csv. Rows may come in any order; patches left out get 0 (§4).</p>
+</div>
+</div>
+
+<p class="fname">pihat.csv (FES 1975–1981, frequencies; first rows)</p>
+<pre class="file">budget,label,pi
+1975,-000000,0.828363
+1975,-000010,0.000663
+1975,-000100,0.137840
+1975,-000110,0.033135
+1975,-000111,0.000000
+1976,1-00111,0.044427
+1976,1-01110,0.001559
+1976,1-01111,0.874513
+…</pre>
+<details><summary>All 36 rows</summary>
+<pre class="file">budget,label,pi
+1975,-000000,0.828363
+1975,-000010,0.000663
+1975,-000100,0.137840
+1975,-000110,0.033135
+1975,-000111,0.000000
+1976,1-00111,0.044427
+1976,1-01110,0.001559
+1976,1-01111,0.874513
+1976,1-11110,0.024162
+1976,1-11111,0.055339
+1977,10-0110,0.000000
+1977,10-0111,0.000000
+1977,10-1110,0.035354
+1977,10-1111,0.058442
+1977,11-1110,0.000000
+1977,11-1111,0.906205
+1978,100-110,0.085714
+1978,100-111,0.875397
+1978,101-110,0.000000
+1978,101-111,0.000000
+1978,110-111,0.038889
+1979,0000-00,0.270138
+1979,0000-10,0.001627
+1979,1000-00,0.696501
+1979,1000-10,0.031733
+1980,00000-0,0.000801
+1980,00001-0,0.045673
+1980,10000-0,0.036058
+1980,10001-0,0.917468
+1981,000011-,0.000000
+1981,100011-,0.902017
+1981,100111-,0.059078
+1981,101011-,0.000000
+1981,101111-,0.011527
+1981,110111-,0.000000
+1981,111111-,0.027378</pre>
+</details>
+
+<p class="fname">JSON (the same content)</p>
+<pre class="file">{"budgets": ["1", "2", "3"], "goods": ["food", "other"],
+ "prices": [[2, 1], [3, 4], [1, 4]], "spending": [9, 24, 12],
+ "pihat": {"1": {"-00": 0.2, "-10": 0.5, "-11": 0.3},
+           "2": {"0-0": 0.4, "0-1": 0.2, "1-0": 0.4},
+           "3": {"00-": 0.4, "01-": 0.3, "11-": 0.3}}}</pre>
+
+<p class="fname">Python (the interface as built, modelled on d-rum's RUM class; reference: the <a href="solver.html#interfaces">Solvers page, §3</a>)</p>
+<pre><span class="cm"># labelled probabilities: order-free</span>
+inst = Instance.from_csv("prices.csv", "pihat.csv")
+inst = Instance.from_json("instance.json")                  <span class="cm"># the JSON above</span>
+inst = Instance(prices=P, pihat={(1, "-00"): 0.2, (1, "-10"): 0.5, ...})
+<span class="cm"># an unlabelled vector is read in KS order (e.g. KS's pi_hat as their Matlab code returns it)</span>
+inst = Instance(prices=P, pihat=pi_vector)
+inst = Instance(prices=P, pihat=pi_vector, order="scd_cpp")   <span class="cm"># SCD's C++ order instead</span>
+<span class="cm"># household shares, one array per budget (N_j × K): frequencies, for examples and tests</span>
+inst = Instance.from_shares(prices=P, shares=[W75, W76, ..., W81])
+print(inst.summary())           <span class="cm"># the checks of §4: patches per budget, then inst.report's notes and warnings</span>
+
+m = SarpRUM(inst)
+r = m.calculate_distance(abs_tol=1e-6, rel_tol=1e-4, master="cone")   <span class="cm"># §6</span>
+r.lb, r.ub          <span class="cm"># certified bracket on the distance</span>
+r.eta, r.labels     <span class="cm"># the fitted point of the polytope in KS order, and the patch labels</span>
+r.types, r.weights  <span class="cm"># the rational types used (one label per budget) and their weights</span></pre>
+
+<p><strong>Household shares.</strong> <code>from_shares</code> takes one N<sub><var>j</var></sub> × <var>K</var> array of budget shares per budget, one row per household (SCD's q-files hold them; <code>existing_methods/scd_test.py</code> reads those files). The bundle on the normalized budget is <var>y</var><sub><var>k</var></sub> = <var>w</var><sub><var>k</var></sub> / <var>p</var><sub><var>jk</var></sub>. Its label comes from the signs of <var>p</var><sub>ℓ</sub><sup>⊤</sup><var>y</var> − 1, and <var class="hat">π̂</var> is the count per label divided by <var>N</var><sub><var>j</var></sub>. On FES 1975–1981 every one of the 9,303 households falls in a patch (understanding notes, §5).</p>
+</section>
+
+<!-- ============================================================ 4 -->
+<section id="checks">
+<h2><span class="num">4</span>Checking x against p</h2>
+<p class="sub">The prices decide which patches exist. The probabilities may only sit on those.</p>
+
+<p>The checks run in this order (<code>solver/instance.py</code>; the messages are the code's). An error stops the call with the message shown; a warning is reported and the run continues. All examples are on the 2-good example; its budget 2 has the patches <code>0-0</code>, <code>0-1</code>, <code>1-0</code>.</p>
+
+<div class="tblwrap">
+<table>
+<thead><tr><th class="l">check</th><th class="l">what is wrong in the example</th><th class="l">kind</th><th class="l">message</th></tr></thead>
+<tbody>
+<tr><td class="l cw">prices: a J × K array, J ≥ 2 budgets, K ≥ 2 goods</td><td class="l cw">the prices of budget 1 alone</td><td class="l err">error</td><td class="l cw">prices must be a J x K array with J &gt;= 2 budgets and K &gt;= 2 goods; got shape (1, 2)</td></tr>
+<tr><td class="l cw">spending: one positive number per budget</td><td class="l cw">spending 9, 24 (two numbers for three budgets)</td><td class="l err">error</td><td class="l cw">spending must be one positive number per budget</td></tr>
+<tr><td class="l cw">budget names distinct</td><td class="l cw">budgets named 1, 1, 3</td><td class="l err">error</td><td class="l cw">budgets must be J distinct names</td></tr>
+<tr><td class="l cw">prices positive and finite</td><td class="l cw">a price of 0 for budget 3</td><td class="l err">error</td><td class="l cw">budget 3: price of good 1 is 0.0; every price must be positive (a zero price makes the budget unbounded)</td></tr>
+<tr><td class="l cw">no two budgets with the same normalized prices</td><td class="l cw">a fourth budget with prices 4, 2 and spending 18 (budget 1 after division)</td><td class="l err">error</td><td class="l cw">budgets 1 and 4 have the same normalized prices, so their patches have no label relative to each other; merge them or drop one</td></tr>
+<tr><td class="l cw">at most 127 budgets (a patch's mask is one 64-bit word up to 63 budgets, two from 64; since 0.1.4)</td><td class="l cw">128 budgets</td><td class="l err">error</td><td class="l cw">at most 127 budgets (the masks are at most two 64-bit words); got 128</td></tr>
+<tr><td class="l cw">labels well formed</td><td class="l cw">label <code>1-00</code> on budget 2, in row 5</td><td class="l err">error</td><td class="l cw">row 5: label 1-00 must have 3 characters, '-' at position 2 (budget 2) and 0 or 1 elsewhere</td></tr>
+<tr><td class="l cw"><strong>every label is a patch of its budget</strong></td><td class="l cw">a probability on <code>1-1</code> (below budgets 1 and 3)</td><td class="l err">error</td><td class="l cw">budget 2: no patch has label 1-1 at these prices (below 1, 3); its patches are 0-0, 0-1, 1-0</td></tr>
+<tr><td class="l cw">no label twice</td><td class="l cw"><code>0-1</code> listed twice</td><td class="l err">error</td><td class="l cw">budget 2: label 0-1 appears twice</td></tr>
+<tr><td class="l cw">every patch has a probability</td><td class="l cw">row <code>3,11-,0.3</code> left out, others rescaled</td><td class="l warn">warning</td><td class="l cw">1 patches are not in the input and get probability 0: 3:11- (one warning for all missing patches, listing up to 12)</td></tr>
+<tr><td class="l cw">unlabelled vector: lengths</td><td class="l cw">8 numbers without labels</td><td class="l err">error</td><td class="l cw">pihat has 8 entries; the prices give 9 patches (3, 3, 3)</td></tr>
+<tr><td class="l cw">probabilities finite and ≥ 0</td><td class="l cw">−0.1 on <code>0-1</code></td><td class="l err">error</td><td class="l cw">probabilities must be finite and non-negative</td></tr>
+<tr><td class="l cw">probabilities summing to 1 per budget</td><td class="l cw">budget 1 sums to 0.95</td><td class="l err">error</td><td class="l cw">budget 1: probabilities sum to 0.95; they must sum to 1 within 1e-09 (pass renormalize=True to rescale). With <code>renormalize=True</code> a warning instead: budget 1: probabilities summed to 0.95; rescaled to 1</td></tr>
+<tr><td class="l cw">shares (<code>from_shares</code>): an N<sub>j</sub> × K non-negative array per budget</td><td class="l cw">a household with a negative share</td><td class="l err">error</td><td class="l cw">budget 1: shares must be an N x 2 non-negative array</td></tr>
+<tr><td class="l cw">shares: every bundle in a patch</td><td class="l cw">a bundle exactly on the boundary between two patches</td><td class="l err">error</td><td class="l cw">budget 1: a household's bundle has label …, which is not a patch of this budget (it lies on a boundary between patches)</td></tr>
+<tr><td class="l cw">shares: bundle on another budget's plane</td><td class="l cw">a household at a crossing point, e.g. (12/5, 21/5) on budget 1</td><td class="l warn">warning</td><td class="l cw">1 household bundles lie within 1e-09 of another budget's plane; counted as below it (one warning with the count; SCD's rule p'y ≤ 1)</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>The row in bold is the real test of <var>x</var> against <var>p</var>, and the reason the solver builds the patches itself. A label is only a claim that some bundle on budget <var>j</var> has exactly those affordability bits; the prices decide whether such a bundle exists. A probability on a label the prices rule out is not a typo the solver can repair.</p>
+<p>The warning for a missing patch is the common harmless case. A patch nobody chose, like 1975's <code>-000111</code> with 0 households, is still part of the polytope and must be present with probability 0.</p>
+
+<p><strong>What a successful check returns</strong>: the instance in canonical form. That is, for each budget the patch labels in KS order, their witness bundles, <var class="hat">π̂</var> in the same order, and a report of the counts and warnings.</p>
+</section>
+
+<!-- ============================================================ 5 -->
+<section id="build">
+<h2><span class="num">5</span>Construction: prices → patches → graph</h2>
+<p class="sub">Everything here depends only on the prices. It runs once per instance, not per iteration or per call.</p>
+
+<div class="pipe">
+  <div><b>1 · prices</b><span>check, normalize; corner test for every pair</span></div><div class="arr">→</div>
+  <div><b>2 · patches</b><span>vertex kernel: labels and witnesses</span></div><div class="arr">→</div>
+  <div><b>3 · match <var class="hat">π̂</var></b><span>labels → canonical vector (§4)</span></div><div class="arr">→</div>
+  <div><b>4 · reachable nodes</b><span>layer by layer from ∅</span></div><div class="arr">→</div>
+  <div><b>5 · layout</b><span>sparse arc lists, or the dense lattice</span></div>
+</div>
+
+<ol class="steps">
+  <li><strong>Prices.</strong> Run the checks of §4. Then the corner test for every ordered pair (<var>j</var>, ℓ) decides whether ℓ's plane misses budget <var>j</var>'s simplex (a fixed bit) or crosses it. As built this is a Python loop over the pairs (<code>solver/patches.py</code>); one GPU thread per pair is the design, not built.</li>
+  <li><strong>Patches.</strong> (Since 2026-11-17 the solver builds them by the LP tree; the vertex method below was used before.) Run the vertex kernel: one thread per candidate corner, at most one label each, then a sort into KS order. As built it runs on the CPU (numba <code>prange</code>, one output slot per candidate, the sort on the host); the GPU kernel is the design, not built. FES 1975–1981: 101 candidates, 36 patches (5, 5, 6, 5, 4, 4, 7).</li>
+  <li><strong>Match <var class="hat">π̂</var></strong> by label, as in §4.</li>
+  <li><strong>Reachable nodes.</strong> A node is a set <var>U</var> of budgets already placed (ranked above the rest). Budget <var>j</var> can be placed next exactly when one of its patches has its below-set inside <var>U</var>: some mask <var>m</var> with <code>m &amp; ~U == 0</code>. Starting from ∅, each layer is built from the last (as built: one numba loop over the (node, budget) pairs, <code>solver/graph.py</code>), then sorted and deduplicated with <code>np.unique</code>. Every reachable node can be completed to the full set (understanding notes, §8: no dead ends), so nothing needs pruning.</li>
+  <li><strong>Layout.</strong> When the reachable set is small, as on all FES blocks, store it as explicit arrays: the nodes of each layer (sorted masks) and, for each node, its incoming arcs (tail node, budget, patch). When almost every subset is reachable, store nothing and use the mask-indexed lattice with arcs found on the fly, as d-rum does. Example: compensated budgets, where every budget has a patch above all the others (label all 0). The rule as built (<code>layout="auto"</code>, <code>solver/sarp_rum.py</code> and <code>defaults.AUTO</code>): the dense lattice when every subset is reachable and <var>J</var> ≤ 30; otherwise the reachable nodes and edges, with the arcs stored only for a sparse graph that fits (fewer than 24 arcs per edge, up to 5 million nodes and 200 million arcs) and found on the fly otherwise (the fly layout, since 0.1.3: 36 bytes per node and 5 per edge, nothing per arc); the dense lattice when even that is too large and <var>J</var> ≤ 30, and an error otherwise. Device memory is not checked.</li>
+</ol>
+
+<h3>The FES block, step 4</h3>
+<div class="tblwrap"><table class=""><thead><tr><th>layer (budgets placed)</th><th>reachable</th><th class="l">the reachable nodes (years, 19xx)</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>1 of 1</td><td class="l"><span class="mono">∅</span></td></tr>
+<tr><td>1</td><td>3 of 7</td><td class="l"><span class="mono">{75} {79} {80}</span></td></tr>
+<tr><td>2</td><td>3 of 21</td><td class="l"><span class="mono">{75,79} {75,80} {79,80}</span></td></tr>
+<tr><td>3</td><td>2 of 35</td><td class="l"><span class="mono">{75,79,80} {79,80,81}</span></td></tr>
+<tr><td>4</td><td>3 of 35</td><td class="l"><span class="mono">{75,77,79,80} {75,78,79,80} {75,79,80,81}</span></td></tr>
+<tr><td>5</td><td>5 of 21</td><td class="l"><span class="mono">{75,76,78,79,80} {75,77,78,79,80} {75,76,79,80,81} {75,77,79,80,81} {75,78,79,80,81}</span></td></tr>
+<tr><td>6</td><td>4 of 7</td><td class="l"><span class="mono">{75,76,77,78,79,80} {75,76,77,79,80,81} {75,76,78,79,80,81} {75,77,78,79,80,81}</span></td></tr>
+<tr><td>7</td><td>1 of 1</td><td class="l"><span class="mono">{75,76,77,78,79,80,81}</span></td></tr>
+</tbody></table><p class="cap">The block 1975–1981: 22 of 2<sup>7</sup> = 128 nodes are reachable, with 39 edges carrying 107 arcs. A node is the set of budgets already placed (ranked above the rest). <span class="chip">ours</span></p></div>
+<p>So the pricing sweep on this block visits 22 nodes and 107 arcs on 39 edges, against 2<sup>7</sup> = 128 nodes for the full lattice. 1975, 1979 and 1980 are the only budgets that can be ranked first: they are the only ones with a patch labelled all 0, that is, above every other budget.</p>
+
+<h3>Sizes</h3>
+<div class="tblwrap"><table class=""><thead><tr><th class="l">instance</th><th>J</th><th>patches</th><th>reachable nodes</th><th>arcs</th><th>subset tests per dense sweep</th></tr></thead>
+<tbody>
+<tr><td class="l">the example (2 goods)</td><td>3</td><td>9</td><td>8 of 8</td><td>22</td><td>—</td></tr>
+<tr><td class="l">FES 1975–1981, 3 goods</td><td>7</td><td>36</td><td>22 of 128</td><td>107</td><td>388</td></tr>
+<tr><td class="l">FES 1975–1999, 3 goods</td><td>25</td><td>715</td><td>686 of 33,554,432</td><td>21,281</td><td>223,368</td></tr>
+<tr><td class="l">FES 1975–1989, 4 goods</td><td>15</td><td>515</td><td>285 of 32,768</td><td>9,356</td><td>69,571</td></tr>
+<tr><td class="l">FES 1975–1989, 5 goods</td><td>15</td><td>661</td><td>339 of 32,768</td><td>14,165</td><td>106,224</td></tr>
+<tr><td class="l">jitter (synthetic, 3 goods)</td><td>25</td><td>4,601</td><td>100,795 of 33,554,432</td><td>9,323,482</td><td>249,426,231</td></tr>
+<tr><td class="l">compensated (synthetic, 3 goods)</td><td>25</td><td>6,784</td><td>33,554,432 of 33,554,432</td><td>3,941,397,393</td><td>113,816,633,344</td></tr>
+</tbody></table><p class="cap">From <code>results/stats.json</code> and <code>results/synth.json</code> at commit 5ea6c7d (the understanding page, §9). Subset tests per dense sweep: what an on-the-fly kernel over the reachable nodes evaluates, Σ over nodes and budgets of the budget's patch count. <span class="chip">ours</span></p></div>
+<p>On real data the sparse layout wins by orders of magnitude: 686 reachable nodes of 33.5 million at <var>J</var> = 25. The dense regime exists, but only in designs built for it.</p>
+</section>
+
+<!-- ============================================================ 6 -->
+<section id="engine">
+<h2><span class="num">6</span>Flow-CG (<code>flow_cg</code>)</h2>
+<p class="sub">The same loop as d-rum's <code>flow_cg</code> (CGBFQP-GPU). Two of its five steps change, and only partly.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 980 250" role="img" aria-label="The column-generation loop: master QP, weights, pricing sweep, bound and stop test, new column; the pricing sweep and, for the cone master, the bound are what change from CGBFQP-GPU">
+<defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-2)"/></marker></defs>
+<rect class="bx" x="10" y="40" width="170" height="64" rx="4"/>
+<text class="box-t" x="95" y="66" text-anchor="middle">1 · master QP</text>
+<text class="box-s" x="95" y="86" text-anchor="middle">CPU, active-set Cholesky</text>
+<rect class="bx" x="210" y="40" width="170" height="64" rx="4"/>
+<text class="box-t" x="295" y="66" text-anchor="middle">2 · weights</text>
+<text class="box-s" x="295" y="86" text-anchor="middle">u = π̂ − Aν</text>
+<rect class="bx-hi" x="410" y="40" width="170" height="64" rx="4"/>
+<text class="box-t" x="495" y="66" text-anchor="middle">3 · pricing sweep</text>
+<text class="box-s" x="495" y="86" text-anchor="middle">longest path, GPU or CPU</text>
+<rect class="bx-hi" x="610" y="40" width="170" height="64" rx="4"/>
+<text class="box-t" x="695" y="66" text-anchor="middle">4 · bound and stop</text>
+<text class="box-s" x="695" y="86" text-anchor="middle">UB, LB, tolerances</text>
+<rect class="bx" x="800" y="40" width="170" height="64" rx="4"/>
+<text class="box-t" x="885" y="66" text-anchor="middle">5 · new column</text>
+<text class="box-s" x="885" y="86" text-anchor="middle">the type's J patches</text>
+<line x1="180" y1="72" x2="206" y2="72" stroke="var(--ink-2)" stroke-width="1.5" marker-end="url(#ar3)"/>
+<line x1="380" y1="72" x2="406" y2="72" stroke="var(--ink-2)" stroke-width="1.5" marker-end="url(#ar3)"/>
+<line x1="580" y1="72" x2="606" y2="72" stroke="var(--ink-2)" stroke-width="1.5" marker-end="url(#ar3)"/>
+<line x1="780" y1="72" x2="796" y2="72" stroke="var(--ink-2)" stroke-width="1.5" marker-end="url(#ar3)"/>
+<polyline points="885,104 885,140 95,140 95,108" fill="none" stroke="var(--ink-2)" stroke-width="1.5" marker-end="url(#ar3)"/>
+<text class="small" x="490" y="132" text-anchor="middle">repeat until UB − LB ≤ abs_tol or (UB − LB)/LB ≤ rel_tol</text>
+<text class="small" x="495" y="172" text-anchor="middle">changed: arc weight = max over a budget's</text>
+<text class="small" x="495" y="188" text-anchor="middle">patches with L ⊆ U (d-rum: a sum);</text>
+<text class="small" x="495" y="204" text-anchor="middle">nodes = reachable subsets only</text>
+<text class="small" x="695" y="172" text-anchor="middle">simplex: a ratio test added;</text>
+<text class="small" x="695" y="188" text-anchor="middle">cone master: polar-cone bound</text>
+<text class="small" x="95" y="172" text-anchor="middle">simplex: ratio test added</text>
+<text class="small" x="95" y="188" text-anchor="middle">cone: NNLS variant</text>
+<text class="small" x="295" y="172" text-anchor="middle">unchanged</text>
+<text class="small" x="885" y="172" text-anchor="middle">Gram: J comparisons</text>
+</svg>
+</div>
+<figcaption><b>Figure 1.</b> One iteration of column generation. Highlighted boxes change from d-rum's <code>flow_cg</code> (<code>solver/flow_cg/</code> in d-rum-testing-gpu). Every other piece is reused as it is: the incremental Gram matrix, the active-set master, the trace, the stop rules and the result record.</figcaption>
+</figure>
+
+<h3>Piece by piece</h3>
+<div class="tblwrap">
+<table>
+<thead><tr><th class="l">piece</th><th class="l">d-rum's <code>flow_cg</code> (CGBFQP-GPU)</th><th class="l">SARP-RUM's <code>flow_cg</code></th></tr></thead>
+<tbody>
+<tr><td class="l">a row of the data</td><td class="l cw">an observation (menu <var>D</var>, alternative <var>x</var>, <var class="hat">p̂</var>), grouped by alternative (<code>offsets[x]</code>)</td><td class="l cw">a patch (budget <var>j</var>, label <var>L</var>, <var class="hat">π̂</var>), grouped by budget (<code>offsets[j]</code>), in KS order</td></tr>
+<tr><td class="l">a column</td><td class="l cw">a ranking: 1 on each observation whose alternative it ranks first in the menu</td><td class="l cw">a rational type: 1 on the one patch it picks on each budget (<var>J</var> ones)</td></tr>
+<tr><td class="l">pricing graph</td><td class="l cw">all 2<sup><var>n</var></sup> subsets, one launch per cardinality layer (Gosper or unranked layers)</td><td class="l cw">the reachable subsets (§5); the dense lattice when every subset is reachable, or when the stored graph is too large (<var>J</var> ≤ 30)</td></tr>
+<tr><td class="l">arc weight</td><td class="l cw"><var>w</var>(<var>x</var>, <var>D</var>) = Σ <var>u</var> over menus <var>D</var>′ ∋ <var>x</var> with <var>D</var>′ ⊆ <var>D</var></td><td class="l cw"><var>w</var>(<var>j</var>, <var>U</var>) = max {<var>u</var><sub><var>i</var>|<var>j</var></sub> : <var>L</var><sub><var>i</var>|<var>j</var></sub> ⊆ <var>U</var>}, −∞ if none</td></tr>
+<tr><td class="l">kernel</td><td class="l cw"><code>bf_update</code>: <var>V</var>[<var>D</var>] = max<sub><var>x</var>∈<var>D</var></sub> <var>V</var>[<var>D</var>∖<var>x</var>] + <var>w</var>(<var>x</var>, <var>D</var>)</td><td class="l cw"><code>sweep_layer</code> (sparse) and <code>dense_layer</code> (dense) on the GPU, <code>_sweep_sparse</code> and <code>_sweep_dense</code> on the CPU (<code>flow_cg/pricing.py</code>): <var>V</var>[<var>T</var>] = max<sub><var>j</var>∈<var>T</var></sub> <var>V</var>[<var>T</var>∖<var>j</var>] + <var>w</var>(<var>j</var>, <var>T</var>∖<var>j</var>): the same loop with the sum replaced by a max, and a guard for −∞</td></tr>
+<tr><td class="l">backtrace</td><td class="l cw">predecessor alternative per node (uint8) → ranking</td><td class="l cw">dense: the predecessor budget per node (uint8), the patch on each step recomputed on the host (one scan of the budget's patches); sparse: the best edge and arc per node (int64) → type</td></tr>
+<tr><td class="l">master</td><td class="l cw">min over the simplex of ‖<var>V</var>λ − <var class="hat">p̂</var>‖², active-set Cholesky on <var>Q</var> = <var>V</var>′<var>V</var>, <var>h</var> = <var>V</var>′<var class="hat">p̂</var> (<code>solve_qp_native</code>)</td><td class="l cw">simplex: the same QP and the same incremental Cholesky, with a ratio test added after 0.1 (d-rum's rule cycled on FES 1975–1999), and since 0.1.2 the multipliers from the type rows (<code>master.gram_times</code>) with the forward solves kept up to date; <code>enter_only</code> (off by default) lets only the priced type enter. Cone (KS's <var>J<sub>N</sub></var>, weights ν ≥ 0 of any total): the same Cholesky in a non-negative least-squares active set</td></tr>
+<tr><td class="l">Gram update</td><td class="l cw">packed 1-bit columns, popcount</td><td class="l cw"><var>Q</var><sub><var>ab</var></sub> = number of budgets on which types <var>a</var> and <var>b</var> pick the same patch (<var>J</var> comparisons): a type is stored as its <var>J</var> patch rows</td></tr>
+<tr><td class="l">lower bound</td><td class="l cw">Frank–Wolfe: LB = √max(UB² − 2 gap, 0), gap = <var>V</var><sub>max</sub> − ⟨<var>u</var>, <var>V</var>λ⟩</td><td class="l cw">simplex: the same. Cone: with <var>V</var><sub>max</sub> = max<sub><var>a</var></sub> <var>u</var>′<var>a</var>, the vector <var>u</var> − (<var>V</var><sub>max</sub>/<var>J</var>)·1 lies in the polar cone (every type has <var>J</var> ones), so LB = max(0, ⟨<var>u</var> − (<var>V</var><sub>max</sub>/<var>J</var>)1, <var class="hat">π̂</var>⟩) / ‖<var>u</var> − (<var>V</var><sub>max</sub>/<var>J</var>)1‖</td></tr>
+<tr><td class="l">first column</td><td class="l cw">a random ranking</td><td class="l cw">the longest path for <var>u</var> = <var class="hat">π̂</var> (the best single type); ks_qp's Gurobi support or flow_qp's paths when those methods seed the loop</td></tr>
+<tr><td class="l">stops, result</td><td class="l cw">abs_tol, rel_tol, max_time; exit flags 3 / 1 / 2 / 0 / −1 / −2 …; <code>Result</code> with lb, ub, trace</td><td class="l cw">the same, with <code>eta</code> (labelled) in place of <code>p_fit</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Two masters, one pricing</h3>
+<p>The weights ν of the rational types can be restricted in two ways. The pricing sweep is the same for both; only the master's constraint and the lower bound change.</p>
+<div class="tblwrap">
+<table>
+<thead><tr><th class="l">master</th><th class="l">weights</th><th class="l">what it is</th><th class="l">restricted master</th><th class="l">lower bound</th></tr></thead>
+<tbody>
+<tr><td class="l"><code>"cone"</code></td><td class="l cw">ν ≥ 0, any total</td><td class="l cw">KS's statistic, as their code computes it</td><td class="l cw">Lawson–Hanson non-negative least squares on (<var>Q</var>, <var>h</var>), with the same kept and updated factor</td><td class="l cw">polar cone: <var>u</var> − (<var>V</var><sub>max</sub>/<var>J</var>)·1 ⊥ every type, so LB = ⟨that, <var class="hat">π̂</var>⟩ / its norm</td></tr>
+<tr><td class="l"><code>"simplex"</code> (default)</td><td class="l cw">ν ≥ 0, total = 1</td><td class="l cw">the KS polytope itself; the note's unit flow</td><td class="l cw">a primal active set with a ratio test, its Cholesky factor kept between iterations and updated one column at a time (0.1 used d-rum's <code>solve_qp_native</code> rule, without a ratio test, which cycled on FES 1975–1999)</td><td class="l cw">Frank–Wolfe, as in d-rum</td></tr>
+</tbody>
+</table>
+</div>
+<p>The two sets are nested, so dist(cone) ≤ dist(simplex). Both are 0 exactly when <var class="hat">π̂</var> is rationalizable, because every budget of <var class="hat">π̂</var> sums to 1. A diagonal Ω changes three things: the Gram entries become weighted counts, the pricing weights become <var>u</var> = Ω(<var class="hat">π̂</var> − <var>A</var>ν), and the bounds use the Ω norm. The longest path and the kernels do not change.</p>
+
+<h3>The kernel, dense layout</h3>
+<p>This is d-rum's <code>bf_update</code> with two lines changed. One thread per node of a layer.</p>
+<pre>T = states[idx]                                  <span class="cm">// a node of layer k: k budgets placed</span>
+best = −∞
+for each budget j in T:
+    U = T ^ (1 &lt;&lt; j)
+    if V[U] == −∞: continue                      <span class="cm">// U itself is unreachable</span>
+    w = −∞
+    for q in offsets[j] .. offsets[j+1]:           <span class="cm">// budget j's patches</span>
+        if (mask[q] &amp; ~U) == 0: w = max(w, u[q])   <span class="cm">// d-rum: w += score when the menu ⊆ D</span>
+    if w &gt; −∞ and V[U] + w &gt; best: best = V[U] + w; pred[T] = j
+V[T] = best</pre>
+<p>The sparse layout runs the same recurrence over explicit arrays: thread <var>t</var> owns reachable node <var>t</var> of the layer and takes the max over its stored incoming arcs of <var>V</var>[tail] + <var>u</var>[patch]. That is a gather and a segmented max. On FES (686 nodes and 21,281 arcs at <var>J</var> = 25) one sweep is tiny on a CPU core. There, pricing stops being the cost and the master QP becomes it. The GPU pays off in dense designs, where a sweep makes up to 10<sup>11</sup> subset tests (compensated, <var>J</var> = 25).</p>
+
+<h3>The code (version 0.1.2)</h3>
+<pre>solver/
+  instance.py       <span class="cm"># Instance: prices, pihat, labels, §4 checks, KS order</span>
+  patches.py        <span class="cm"># the LP tree</span>
+  graph.py          <span class="cm"># the sparse multi-arc graph: reachable layers, edges, arcs</span>
+  types.py          <span class="cm"># every rational type (for ks_qp)</span>
+  master.py         <span class="cm"># simplex (active set, ratio test), cone (Lawson–Hanson)</span>
+  flow_cg/
+    pricing.py      <span class="cm"># sparse / dense sweeps, CPU (numba) / GPU (CuPy)</span>
+    engine.py       <span class="cm"># the shared loop: master, pricing, bounds, trace</span>
+  other_pricers.py  <span class="cm"># every type (ks_qp); SCD's IP (ip_cg, HiGHS)</span>
+  flow_qp.py        <span class="cm"># arc-flow QP in Gurobi, path decomposition</span>
+  sarp_rum.py       <span class="cm"># SarpRUM: calculate_distance, Result, runners</span>
+  defaults.py, machine.py
+tests/              <span class="cm"># test_cpu.py, test_gpu.py, test_existing_methods.py; fixtures/</span></pre>
+</section>
+
+<!-- ============================================================ 7 -->
+<section id="v01">
+<h2><span class="num">7</span>Version 0.1</h2>
+<p class="sub">One class, four methods, two masters, a certified bracket from every call.</p>
+<pre>from solver import Instance, SarpRUM
+rum = SarpRUM(Instance(prices, pihat))      <span class="cm"># patches built once (LP tree)</span>
+res = rum.calculate_distance()              <span class="cm"># flow_cg, simplex, abs 1e-5 / rel 1e-4</span>
+res = rum.calculate_distance(method="ks_qp", master="cone")
+res = rum.calculate_distance(method="flow_cg", method_args={"device": "cpu"}, pihat=draw)
+res.exit_flag, res.lb, res.ub, res.eta, res.types, res.weights</pre>
+<div class="tblwrap">
+<table>
+<thead><tr><th class="l">method</th><th class="l">what it does</th><th class="l">runs on</th><th class="l">from</th></tr></thead>
+<tbody>
+<tr><td class="l"><code>flow_cg</code> (default)</td><td class="l cw">column generation over rational types; pricing = the longest path through the multi-arc graph, sparse or dense layout</td><td class="l cw">pricing on the GPU (CuPy) or the CPU (numba); master on the CPU</td><td class="l cw">the note's Theorem 2; d-rum's <code>flow_cg</code></td></tr>
+<tr><td class="l"><code>ks_qp</code></td><td class="l cw">list every rational type, then the one QP over all of them</td><td class="l cw">CPU (an active set over all types), or one Gurobi QP</td><td class="l cw">Kitamura and Stoye (2018)</td></tr>
+<tr><td class="l"><code>ip_cg</code></td><td class="l cw">column generation with the integer-program pricing (17)–(23)</td><td class="l cw">CPU, HiGHS</td><td class="l cw">Smeulders, Cherchye and De Rock (2021)</td></tr>
+<tr><td class="l"><code>flow_qp</code></td><td class="l cw">the multi-arc flow QP, one variable per arc</td><td class="l cw">CPU + Gurobi</td><td class="l cw">the note's Theorem 2</td></tr>
+</tbody>
+</table>
+</div>
+<p>Every method ends in the same loop (<code>flow_cg/engine.py</code>), so every call returns the same kind of certificate: ub is the distance of an exactly feasible mixture of rational types, and lb comes from an exact pricing value (§6). The arguments, the <code>Result</code> fields and the exit flags are d-rum's (<code>solver/README.md</code>). <code>pihat=</code> per call reuses the patches and the graph.</p>
+<h3>Checked in 0.1 (<code>tests/test_cpu.py</code>, <code>tests/test_gpu.py</code>)</h3>
+<ul>
+  <li><strong>The 2-good example</strong>: all four methods under both masters give dist² = 0.03 and the mixture of the understanding notes (0.30, 0.30, 0.15, 0.25), here in KS order.</li>
+  <li><strong>FES 1975–1981</strong>, frequencies: 36 patches, 6,409 rational types (KS Table 4), 22 nodes and 107 arcs. Every method gives 0.008524202695 (simplex) and 0.008517763988 (cone), to 1e-11.</li>
+  <li><strong>KS Example 3.2</strong>, whose prices are degenerate, so its patches come from the LP tree: 25 rational types. On 15 random <var class="hat">π̂</var>, five of them with a random diagonal Ω, the cone and simplex distances equal scipy's NNLS and SLSQP within 1e-7, and cone ≤ simplex.</li>
+  <li><strong>The GPU</strong>: the four pricers return the same value and the same type on the example, FES, a jitter design with 15 budgets and a compensated one with 12. A whole <code>flow_cg</code> run on the GPU, either layout, gives the CPU's bracket with the same number of columns.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 8 -->
+<section id="gpu">
+<h2><span class="num">8</span>The GPU after construction</h2>
+<p class="sub">Once the patches and their order are fixed, what is left is the column-generation loop. A GPU can only speed up its pricing; the master stays on the CPU.</p>
+<h3>One pricing sweep</h3>
+<div class="tblwrap"><table class=""><thead><tr><th class="l">instance</th><th>patches</th><th>nodes</th><th>arcs (sparse)</th><th>sparse, CPU</th><th>sparse, GPU</th><th>dense, CPU</th><th>dense, GPU</th></tr></thead>
+<tbody>
+<tr><td class="l">FES 1975-1981, 3 goods</td><td>36</td><td>22 of 128</td><td>107</td><td>0.004</td><td>0.156</td><td>0.011</td><td>0.332</td></tr>
+<tr><td class="l">FES 1975-1999, 3 goods</td><td>715</td><td>686 of 33,554,432</td><td>21,281</td><td>0.031</td><td>0.632</td><td>—</td><td>4.7</td></tr>
+<tr><td class="l">jitter, J = 20, 3 goods</td><td>2,450</td><td>16,622 of 1,048,576</td><td>1,324,870</td><td>2.0</td><td>1.6</td><td>41.6</td><td>2.6</td></tr>
+<tr><td class="l">jitter, J = 25, 3 goods</td><td>5,213</td><td>63,739 of 33,554,432</td><td>8,275,149</td><td>7.8</td><td>4.3</td><td>—</td><td>20.6</td></tr>
+<tr><td class="l">compensated, J = 16, 3 goods</td><td>1,774</td><td>all 65,536</td><td>—</td><td>—</td><td>—</td><td>21.4</td><td>1.8</td></tr>
+<tr><td class="l">compensated, J = 20, 3 goods</td><td>3,463</td><td>all 1,048,576</td><td>—</td><td>—</td><td>—</td><td>576</td><td>5.0</td></tr>
+</tbody></table><p class="cap">Milliseconds per pricing sweep, float64, after warm-up. Dense CPU is shown up to J = 22. GPU: NVIDIA GeForce RTX 5090 (32,607 MiB); Gurobi: yes; CPU: AMD Ryzen 9 9950X, numba on one thread. On each instance the four pricers return the same value. <span class="chip">ours</span></p></div>
+<h3>Whole runs</h3>
+<div class="tblwrap"><table class=""><thead><tr><th class="l">instance</th><th class="l">layout</th><th>columns</th><th class="l cw">CPU</th><th class="l cw">GPU</th></tr></thead>
+<tbody>
+<tr><td class="l">FES 1975-1981, 3 goods</td><td class="l">sparse</td><td>27</td><td class="l cw">2.2 ms: 90 µs pricing, 1.5 ms master</td><td class="l cw">7.1 ms: 4.2 ms pricing, 2.0 ms master</td></tr>
+<tr><td class="l">FES 1975-1999, 3 goods</td><td class="l">sparse</td><td>851</td><td class="l cw">1.2 s: 22.1 ms pricing, 1.1 s master</td><td class="l cw">1.8 s: 533 ms pricing, 1.1 s master</td></tr>
+<tr><td class="l">jitter, J = 20, 3 goods</td><td class="l">sparse</td><td>3,475</td><td class="l cw">stopped at the 2.0 min cap, 3,475 columns: 5.3 s pricing, 111.8 s master</td><td class="l cw">stopped at the 2.0 min cap, 3,470 columns: 6.4 s pricing, 110.7 s master</td></tr>
+<tr><td class="l">compensated, J = 16, 3 goods</td><td class="l">dense</td><td>3,063</td><td class="l cw">stopped at the 2.0 min cap, 2,826 columns: 58.4 s pricing, 59.7 s master</td><td class="l cw">113.3 s: 6.3 s pricing, 104.8 s master</td></tr>
+<tr><td class="l">compensated, J = 20, 3 goods</td><td class="l">dense</td><td>3,787</td><td class="l cw">—</td><td class="l cw">stopped at the 2.0 min cap, 3,787 columns: 18.9 s pricing, 97.4 s master</td></tr>
+</tbody></table><p class="cap">Whole flow_cg runs, simplex master, default tolerances (abs 1e-5, rel 1e-4), capped at 120 s; runs under 5 s were repeated and the faster kept. Runs that certify give the same distance on both devices. pihat: frequencies on FES 1975–1981; elsewhere 95 % of a mixture of 20 random rational types plus 5 % noise, a point near the polytope like real data. Instances with more than 4,000 patches are timed per sweep only. <span class="chip">ours</span></p></div>
+<h3>What else could move to the GPU</h3>
+<div class="tblwrap">
+<table>
+<thead><tr><th class="l">step</th><th class="l">status</th><th class="l">when it pays</th></tr></thead>
+<tbody>
+<tr><td class="l cw">the pricing sweep, sparse and dense layouts</td><td class="l yes">in 0.1; the device rule since 0.1.2</td><td class="l cw">when a sweep is large: the dense layout of designs where nearly every subset is reachable, and large stored graphs. On the largest dense sweep measured (compensated, J = 20, 3 goods) it takes 576 ms on the CPU and 5.0 ms on the GPU, 115× faster. On FES a sweep takes 31 µs on one CPU core at J = 25 and 0.63 ms on the GPU, where kernel launches dominate; the master takes most of the run, so the GPU gains nothing there. Since 0.1.2 <code>device="auto"</code> therefore prices stored graphs below 2,000,000 arcs, and dense layouts below J = 13, on the CPU</td></tr>
+<tr><td class="l cw">several columns per sweep</td><td class="l warn">next</td><td class="l cw">the sweep already holds the best path into every node; returning the best path through each budget placed last gives up to J columns for the price of one sweep. Fewer iterations means fewer master solves, and the master is the bottleneck (below)</td></tr>
+<tr><td class="l cw">a first-order method for the flow QP (Flow-ADMM or PDHG on arc flows)</td><td class="l warn">candidate</td><td class="l cw">large stored graphs where column generation needs many columns; matrix-free (scatter-adds over arcs and the node-arc incidence), like d-rum's <code>flow_admm</code></td></tr>
+<tr><td class="l cw">construction: the vertex kernel and the frontier of reachable nodes</td><td class="l warn">candidate</td><td class="l cw">once per instance; already milliseconds on FES</td></tr>
+<tr><td class="l cw">the master QP</td><td class="l no">CPU</td><td class="l cw">the bottleneck once the support reaches hundreds of types: in the runs above that took longer than 0.05 s, the master took 50–93 % of the time and pricing at most 49 %. Since 0.1 the master keeps its Cholesky factor from one iteration to the next and updates it one column at a time (O(k²) instead of O(k³)); 0.1.2 takes the multipliers from the type rows and keeps the forward solves up to date (4–7× faster on the FES block 1975–1999, Solvers page §9), and the <code>enter_only</code> option lets only the priced type enter. A further candidate is a corral-based master (Wolfe's minimum-norm-point algorithm), which keeps the working set affinely independent, so at most I − J + 1 types. A GPU does not help here: the active set is sequential</td></tr>
+<tr><td class="l cw">the Gram updates</td><td class="l no">CPU</td><td class="l cw">J comparisons per pair of types</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<!-- ============================================================ 7 -->
+<section id="next">
+<h2><span class="num">9</span>Decisions and next steps</h2>
+
+<div class="tblwrap">
+<table>
+<thead><tr><th class="l">decision</th><th class="l">status</th><th class="l">proposal</th></tr></thead>
+<tbody>
+<tr><td class="l cw">scope: the distance, or also KS's test</td><td class="l yes">settled</td><td class="l cw">the distance only (<code>calculate_distance</code>). KS's tightening and bootstrap critical values are not part of the solver; they are reproduced in <code>existing_methods/</code> and <code>analysis/</code> for the comparison with SCD (<a href="speedup.html">Speed-ups</a>)</td></tr>
+<tr><td class="l cw">where <var class="hat">π̂</var> comes from</td><td class="l yes">settled</td><td class="l cw">an input, with labels (§1–§3); no estimator inside the solver; the frequency helper for examples and tests</td></tr>
+<tr><td class="l cw">the order of an unlabelled <var class="hat">π̂</var></td><td class="l yes">settled</td><td class="l cw">KS's order by default, for input and output; <code>"scd_cpp"</code>, <code>"mask"</code> and <code>"y1"</code> (two goods, the note's examples) on request (§2)</td></tr>
+<tr><td class="l cw">master: cone (KS's <var>J<sub>N</sub></var>), simplex (the note's unit flow), or both</td><td class="l yes">settled</td><td class="l cw">both on one engine: simplex by default (what d-rum's <code>flow_cg</code> solves), cone (KS's statistic) as an option (§6). Cone and simplex can differ (by up to 3.6 % on KS Example 3.2, understanding notes §6)</td></tr>
+<tr><td class="l cw">weighting Ω: identity or a general diagonal</td><td class="l yes">settled</td><td class="l cw">identity by default (what KS's and SCD's code use), diagonal as an option. Only the Gram entries (weighted counts), the pricing weights <var>u</var> = Ω(<var class="hat">π̂</var> − <var>A</var>ν) and the norm in the bounds change</td></tr>
+</tbody>
+</table>
+</div>
+
+<ol class="steps">
+  <li><strong>Done in 0.1</strong>: the instance layer and its checks, the vertex construction (CPU), the graph, the masters, <code>flow_cg</code> with four pricers (sparse and dense, CPU and GPU), <code>ks_qp</code>, <code>ip_cg</code> and <code>flow_qp</code>, the tests.</li>
+  <li><strong>Fixed after 0.1</strong>: the simplex master. Version 0.1 copied d-rum's active-set rule, which drops the most negative weight without a ratio test. On the full FES block 1975–1999 (3 goods, the households' frequencies) it cycled until its step cap and the call failed. The master is now a primal active set with a ratio test (Solvers page §7), with a regression test on that block.</li>
+  <li><strong>Done in 0.1.2, from the profile</strong> (Solvers page §9): the master's multipliers from the type rows instead of a block of the Gram matrix, and the forward solves kept up to date as columns enter and leave, so each step needs one backward pass; CPU pricing for stored graphs below two million arcs and dense layouts below J = 13, where one CPU core prices faster than the GPU.</li>
+  <li><strong>Done after the 0.1.2 profile</strong>: fewer changes of the working set per new column, as the <code>enter_only</code> option (only the priced type enters; off by default; commit d6b98dd); numba's disk cache for every CPU kernel (commit c51ccb0). <strong>Next</strong>: several columns per sweep, so fewer master solves.</li>
+  <li><strong>Done in 0.1.3</strong>: the fly layout (the reachable nodes and edges stored, the arcs found on the fly, on the CPU's threads or the GPU), chosen by <code>layout="auto"</code> for dense graphs (24 or more arcs per edge) and for graphs too large to store.</li>
+  <li><strong>Done in 0.1.4</strong>: two-word masks (up to 127 budgets); and the LP tree on one HiGHS model per budget, 8 to 15 times faster with the same labels.</li>
+  <li><strong>Done in 0.1.5</strong>: <code>method_args={"init_types": …}</code> to start flow_cg from a stopped run's columns; and the lower bound ub − g/ub for the simplex master, never below Frank–Wolfe's.</li>
+  <li><strong>Done in 0.1.6</strong>: the simplex master's factor kernels. From 1,024 columns in use the triangular solves run on up to <code>AUTO["master_threads"]</code> = 12 threads (they are bound by memory; 32 threads were slower on the Ryzen 9 9950X), a column leaves the factor row by row instead of column pair by column pair across the buffer, and the multipliers count only the patches the stored columns use. Each change does the same operations in the same order, so the weights are the same bits (13 test runs).</li>
+  <li><strong>0.0.0.2000</strong>: the large-scale features (bound layout, swap columns, compaction, proof cap, fly-skip estimate) and the cone_le1 master were removed; Instance requires spending.</li>
+  <li><strong>The vertex kernel on the GPU</strong> (CuPy), timed against the CPU threads; float32 pricing with a float64 final bound, for dense designs that do not fit in float64.</li>
+  <li><strong>Timing against SCD's Table II</strong>: SCD's code times its bootstrap loop. The <a href="speedup.html">Speed-ups</a> page runs SCD's method and ours on one machine and the same 100 draws (FES 1975–1999, 3 goods). Still open: the other blocks, 4 and 5 goods.</li>
+</ol>
+</section>
+
+<footer>
+  sarp-rum-solver · <a href="https://github.com/mingxiz/sarp-rum-solver">github.com/mingxiz/sarp-rum-solver</a> (private) · generated by <code>analysis/build_solver_pages.py</code>, last at commit d6b98dd, and static since (the script and its records are in the repository at commit 5ea6c7d) · d-rum's engine: <code>solver/flow_cg/</code> in d-rum-testing-gpu.
+</footer>
+</div>
+</body>
+</html>
